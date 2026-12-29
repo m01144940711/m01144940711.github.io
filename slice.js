@@ -742,9 +742,28 @@ function gradedArt(path) {
   return c;
 }
 
-// نسخة سودة بنفس شكل المبنى، بتستعمل للظل على الأرض
+// نسخة سودة مصغّرة 1/8 بنفس شكل المبنى — لما تتكبّر بتطلع ظل ناعم من غير ctx.filter
 const SILH = {};
 function shadowArt(path) {
+  if (SILH[path]) return SILH[path];
+  const a = IMG[path];
+  if (!a) return null;
+  const w = Math.max(1, Math.round(a.sw / 8));
+  const h = Math.max(1, Math.round(a.sh / 8));
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.imageSmoothingEnabled = true;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(a.img, a.sx, a.sy, a.sw, a.sh, 0, 0, w, h);
+  x.globalCompositeOperation = 'source-in';
+  x.fillStyle = '#0b0c07';
+  x.fillRect(0, 0, w, h);
+  SILH[path] = c;
+  return c;
+}
+
+function shadowArtOld(path) {
   if (SILH[path]) return SILH[path];
   const a = IMG[path];
   if (!a) return null;
@@ -772,10 +791,8 @@ function drawBuilding(g, code, t) {
     // ظل بشكل المبنى نفسه، مزحلق لتحت وجوه، ومنعّم — بيثبّته على الأرض
     const sh = shadowArt(b.art);
     if (sh) {
-      g.globalAlpha = 0.68;
-      g.filter = 'blur(' + Math.max(3, Math.round(9 * s)) + 'px)';
+      g.globalAlpha = 0.62;
       g.drawImage(sh, p.x - w / 2 + 11 * s, p.y - h + 15 * s, w, h);
-      g.filter = 'none';
       g.globalAlpha = 1;
     }
   } else {
