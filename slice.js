@@ -30,13 +30,37 @@ const UNIT_ART = {
 // صور طولية: بنعرضها كاملة مع خلفية مموّهة من نفس الصورة بدل ما نقصها
 const UNIT_PORTRAIT = {};
 
-// قوات المبنى العسكري (كارت لكل نوع قوة)
-const FORCES = [
-  { key: 'land', name: 'قوات برية',  art: 'assets/units/armour-03.webp', codes: ['INF-A05', 'ASM-04'] },
-  { key: 'air',  name: 'قوات جوية',  art: 'assets/units/air-04.webp',    codes: ['AIR-D04', 'AIR-E03'] },
-  { key: 'sea',  name: 'قوات بحرية', art: 'assets/units/naval-05.webp',  codes: ['SEA-T06'] },
+// ستة أسلحة بأسماء المستخدم — كل سلاح بيفتح كروت وحداته
+const WEAPONS = [
+  { key: 'air',   name: 'طيران',   title: 'سلاح الطيران',   art: 'assets/units/air-11.webp' },
+  { key: 'sea',   name: 'بحرية',   title: 'سلاح البحرية',   art: 'assets/units/naval-05.webp' },
+  { key: 'armor', name: 'مدرعات',  title: 'سلاح المدرعات',  art: 'assets/units/arty-01.webp' },
+  { key: 'tanks', name: 'دبابات',  title: 'سلاح الدبابات',  art: '' },
+  { key: 'inf',   name: 'مشاة',    title: 'سلاح المشاة',    art: 'assets/units/armour-01.webp' },
+  { key: 'eng',   name: 'مهندسين', title: 'سلاح المهندسين', art: 'assets/units/armour-03.webp' },
 ];
-let shopFromInterior = false;
+
+// الوحدات اللي عندها رندر حقيقي بس — ٧ من ٣٠. الباقي مستني رندر.
+const CARDS = [
+  { code: 'AIR-D04', weapon: 'air', name: 'راصِد', role: 'مسيّرة هجومية', price: 750000, avg: 61.2,
+    stats: [['السرعة', 40], ['المدى', 78], ['التسليح', 72], ['الرادار', 66], ['المناورة', 50]], art: 'assets/units/air-04.webp' },
+  { code: 'AIR-E03', weapon: 'air', name: 'رقيب', role: 'طائرة إنذار مبكر وتحكّم', price: 1720000, avg: 61.2,
+    stats: [['السرعة', 62], ['المدى', 84], ['التسليح', 20], ['الرادار', 100], ['المناورة', 40]], art: 'assets/units/air-11.webp' },
+  { code: 'SEA-P05', weapon: 'sea', name: 'شوكة', role: 'زورق صاروخي سريع', price: 2190000, avg: 77.6,
+    stats: [['السرعة', 96], ['المدى', 62], ['التسليح', 84], ['الحساسات', 56], ['المناورة', 90]], art: 'assets/units/naval-01.webp' },
+  { code: 'SEA-D01', weapon: 'sea', name: 'حِصن', role: 'مدمرة دفاع جوي', price: 7550000, avg: 85.2,
+    stats: [['السرعة', 82], ['المدى', 88], ['التسليح', 90], ['الدفاع الجوي', 92], ['المناورة', 74]], art: 'assets/units/naval-05.webp' },
+  { code: 'ART-H03', weapon: 'armor', name: 'مِطرقة', role: 'مدفع هاوتزر ذاتي الحركة', price: 1960000, avg: 78.0,
+    stats: [['المدى', 88], ['الدقة', 84], ['قوة النار', 82], ['سرعة الرمي', 76], ['المناورة', 60]], art: 'assets/units/arty-01.webp' },
+  { code: 'INF-A05', weapon: 'inf', name: 'سِنان', role: 'منظومة مضادة للدروع محمولة', price: 135000, avg: 76.8,
+    stats: [['المدى', 40], ['الاختراق', 94], ['الدقة', 90], ['الحركية', 82], ['الخِفّة', 78]], art: 'assets/units/armour-01.webp' },
+  { code: 'ENG-E06', weapon: 'eng', name: 'حَفّار', role: 'مركبة هندسة قتالية', price: 1630000, avg: 75.2,
+    stats: [['التدريع', 82], ['الحركية', 70], ['الهندسة', 90], ['الحساسات', 72], ['المناورة', 62]], art: 'assets/units/armour-03.webp' },
+];
+const weaponUnits = (key) => CARDS.filter((c) => c.weapon === key);
+const starsFor = (avg) => (avg >= 90 ? 5 : avg >= 80 ? 4 : avg >= 70 ? 3 : avg >= 60 ? 2 : 1);
+CARDS.forEach((u) => { if (!UNIT_BY[u.code]) UNIT_BY[u.code] = { code: u.code, name: u.name, price: u.price, stat: u.avg, branch: '' }; });
+let ucWeapon = 'air', ucIndex = 0, ucOpen = false;
 
 const BUILDINGS = {
   MINE:     { name: 'المنجم',  ico: '⛏',  tile: { x: 2, y: 3 }, cost: 110000, art: 'assets/buildings/iron_mine.png' },
@@ -183,7 +207,7 @@ function startCycleTimer() {
 }
 function stopCycleTimer() { if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; } }
 
-function closePanels() { stopCycleTimer(); $('#panel').classList.add('is-hidden'); $('#shop').classList.add('is-hidden'); $('#interior').classList.add('is-hidden'); openCode = null; shopFromInterior = false; }
+function closePanels() { stopCycleTimer(); $('#panel').classList.add('is-hidden'); $('#shop').classList.add('is-hidden'); $('#interior').classList.add('is-hidden'); $('#uscreen').classList.add('is-hidden'); openCode = null; ucOpen = false; }
 
 function upgrade(code) {
   const lvl = state[code.toLowerCase()] || 1;
@@ -195,59 +219,71 @@ function upgrade(code) {
   toast(BUILDINGS[code].name + ' بقى LV ' + (lvl + 1));
 }
 
-// ================= داخل المبنى العسكري =================
+// ================= داخل المبنى العسكري: أنواع الأسلحة =================
 function openInterior(code) {
   $('#panel').classList.add('is-hidden');
   $('#shop').classList.add('is-hidden');
+  $('#uscreen').classList.add('is-hidden');
+  ucOpen = false;
   $('#interior').classList.remove('is-hidden');
   const b = BUILDINGS[code] || BUILDINGS.BARRACKS;
   $('#interior-title').textContent = b.name;
   $('#interior-cap').textContent = armyCount() + '/' + armyCap() + ' وحدة';
-  $('#force-row').innerHTML = FORCES.map((f) => {
-    const n = f.codes.reduce((sum, c) => sum + (state.army[c] || 0), 0);
-    return `<button class="fcard" data-force="${f.key}" type="button">
-      <img class="fcard-img" src="${f.art}" alt="${f.name}" loading="lazy">
-      <span class="fcard-shade"></span>
-      <span class="fcard-body"><b>${f.name}</b><i>${n} وحدة</i></span>
+  $('#force-row').innerHTML = WEAPONS.map((w) => {
+    const list = weaponUnits(w.key);
+    const sub = list.length ? list.length + ' وحدة' : 'مستني رندر';
+    return `<button class="fcard${w.art ? '' : ' fcard-soon'}" data-weapon="${w.key}" type="button"${list.length ? '' : ' disabled'}>
+      ${w.art ? `<img class="fcard-img" src="${w.art}" alt="${w.name}" loading="lazy"><span class="fcard-shade"></span>` : ''}
+      <span class="fcard-body"><b>${w.name}</b><i>${sub}</i></span>
     </button>`;
   }).join('');
 }
 
-// ================= متجر الوحدات =================
-function openShop(force) {
+// ================= شاشة كارت الوحدة =================
+function openUnitScreen(key, idx) {
+  ucWeapon = key; ucIndex = idx || 0; ucOpen = true;
   $('#panel').classList.add('is-hidden');
   $('#interior').classList.add('is-hidden');
-  $('#shop').classList.remove('is-hidden');
-  $('#shop-cap').textContent = armyCount() + '/' + armyCap() + ' وحدة';
-  shopFromInterior = !!force;
-  const list = force ? UNITS.filter((u) => force.codes.includes(u.code)) : UNITS;
-  $('#shop-title').textContent = force ? BUILDINGS.BARRACKS.name + ' — ' + force.name : 'الثكنة — شراء وحدات';
-  const maxVal = Math.max.apply(null, list.map((u) => u.stat / (u.price / 1000000)));
-  $('#shop-list').innerHTML = list.map((u) => {
-    const owned = state.army[u.code] || 0;
-    const can = state.credits >= u.price && armyCount() < armyCap();
-    const art = UNIT_ART[u.code];
-    if (!art) {
-      return `<div class="ucard">
-        <div class="ucard-ico" style="background:${u.color}">${u.name.slice(0, 1)}</div>
-        <div class="ucard-body"><b>${u.name}${owned ? ' × ' + owned : ''}</b><i>${u.branch} · قوة ${u.stat}</i></div>
-        <button class="ucard-buy" data-buy="${u.code}" ${can ? '' : 'disabled'}>${fmt(u.price)}</button>
-      </div>`;
-    }
-    const bars = [
-      ['القوة', Math.min(1, u.stat / 100), u.stat],
-      ['القيمة', (u.stat / (u.price / 1000000)) / maxVal, fmt1(u.stat / (u.price / 1000000))],
-      ['المملوك', Math.min(1, owned / 5), owned],
-    ];
-    return `<div class="ucard ucard-art">
-      ${UNIT_PORTRAIT[u.code] ? `<span class="ucard-bleed" style="background-image:url('${art}')"></span><img class="ucard-img ucard-img-full" src="${art}" alt="${u.name}" loading="lazy">` : `<img class="ucard-img" src="${art}" alt="${u.name}" loading="lazy">`}
-      <div class="ucard-shade"></div>
-      <div class="ucard-top"><b>${u.name}</b><i>${u.branch}</i></div>
-      <div class="ucard-stats">${bars.map(([lab, v, val]) => `<span class="ubar"><i>${lab}</i><u style="--v:${v.toFixed(2)}"></u><b>${val}</b></span>`).join('')}</div>
-      <div class="ucard-foot"><span class="ucard-price">${fmt(u.price)}</span><button class="ucard-buy" data-buy="${u.code}" ${can ? '' : 'disabled'}>شراء${owned ? ' (' + owned + ')' : ''}</button></div>
-    </div>`;
-  }).join('');
+  $('#shop').classList.add('is-hidden');
+  $('#uscreen').classList.remove('is-hidden');
+  renderUnitScreen();
 }
+
+function renderUnitScreen() {
+  const w = WEAPONS.find((x) => x.key === ucWeapon) || WEAPONS[0];
+  const list = weaponUnits(w.key);
+  $('#us-chips').innerHTML = WEAPONS.map((x) => {
+    const has = weaponUnits(x.key).length;
+    return `<button class="uchip${x.key === w.key ? ' on' : ''}" data-weapon="${x.key}" type="button"${has ? '' : ' disabled'}>${x.name}</button>`;
+  }).join('');
+  $('#us-title').textContent = w.title;
+  $('#us-count').textContent = list.length + ' وحدة';
+  if (!list.length) return;
+  ucIndex = ((ucIndex % list.length) + list.length) % list.length;
+  const u = list[ucIndex];
+  const img = $('#us-img');
+  img.src = u.art; img.alt = u.name;
+  $('#us-name').textContent = u.name;
+  $('#us-role').textContent = u.role;
+  const st = starsFor(u.avg);
+  $('#us-stars').innerHTML = '<b>' + '★'.repeat(st) + '</b><i>' + '☆'.repeat(5 - st) + '</i>';
+  $('#us-power').textContent = fmt(Math.round(u.avg * 100));
+  const top3 = u.stats.slice().sort((x, y) => y[1] - x[1]).slice(0, 3);
+  $('#us-bars').innerHTML = top3.map(([lab, v]) => `<span class="ubar"><i>${lab}</i><u style="--v:${(v / 100).toFixed(2)}"></u><b>${v}</b></span>`).join('');
+  const owned = state.army[u.code] || 0;
+  const can = state.credits >= u.price && armyCount() < armyCap();
+  $('#us-buy').innerHTML = `<button class="us-buy" data-buy="${u.code}" type="button"${can ? '' : ' disabled'}>شراء · ${fmt(u.price)}</button><span class="us-owned">مملوك ${owned}</span>`;
+  $('#us-dots').innerHTML = list.map((_, i) => `<i class="${i === ucIndex ? 'on' : ''}"></i>`).join('');
+  $('#us-pos').textContent = 'الوحدة ' + (ucIndex + 1) + ' من ' + list.length;
+}
+
+function cardStep(d) {
+  const list = weaponUnits(ucWeapon);
+  if (!list.length) return;
+  ucIndex = ((ucIndex + d) % list.length + list.length) % list.length;
+  renderUnitScreen();
+}
+
 function buyUnit(code) {
   const u = UNIT_BY[code];
   if (!u) return;
@@ -255,7 +291,8 @@ function buyUnit(code) {
   if (state.credits < u.price) return toast('الرصيد مش كفاية', true);
   state.credits -= u.price;
   state.army[code] = (state.army[code] || 0) + 1;
-  save(); renderHud(); openShop();
+  save(); renderHud();
+  if (ucOpen) renderUnitScreen();
   toast('اتضافت وحدة ' + u.name + ' للجيش');
 }
 // ================= الخريطة =================
@@ -1422,12 +1459,12 @@ document.addEventListener('click', (e) => {
   const open = e.target.closest('[data-open]');
   if (open) return open.dataset.open === 'BARRACKS' ? showShop() : openPanel(open.dataset.open);
   if (e.target.closest('#attack')) return startBattle();
-  const fc = e.target.closest('[data-force]');
-  if (fc) return openShop(FORCES.find((f) => f.key === fc.dataset.force));
-  if (e.target.closest('#shop-close')) {
-    if (shopFromInterior) { shopFromInterior = false; return openInterior('BARRACKS'); }
-    return closePanels();
-  }
+  const wb = e.target.closest('[data-weapon]');
+  if (wb && !wb.disabled) return openUnitScreen(wb.dataset.weapon, 0);
+  if (e.target.closest('#us-next')) return cardStep(1);
+  if (e.target.closest('#us-prev')) return cardStep(-1);
+  if (e.target.closest('#us-back')) { ucOpen = false; return openInterior('BARRACKS'); }
+  if (e.target.closest('#us-x')) return closePanels();
   if (e.target.closest('#panel-close') || e.target.closest('#interior-close')) return closePanels();
 });
 
