@@ -194,7 +194,7 @@ function openInterior(code) {
 // ================= متجر الوحدات =================
 function openShop(force) {
   $('#panel').classList.add('is-hidden');
-  if (!force) $('#interior').classList.add('is-hidden');
+  $('#interior').classList.add('is-hidden');
   $('#shop').classList.remove('is-hidden');
   $('#shop-cap').textContent = armyCount() + '/' + armyCap() + ' وحدة';
   shopFromInterior = !!force;
