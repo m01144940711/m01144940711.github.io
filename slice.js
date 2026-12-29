@@ -23,8 +23,13 @@ const UNIT_ART = {
   'INF-A05': 'assets/units/armour-01.webp',
   'ASM-04':  'assets/units/arty-01.webp',
   'AIR-D04': 'assets/units/air-04.webp',
-  'AIR-E03': 'assets/units/air-01.webp',
+  'AIR-E03': 'assets/units/air-11.webp',
   'SEA-T06': 'assets/units/naval-01.webp',
+};
+
+// موضع قص الصورة جوه الكارت (الصور الطولية بتحتاج تظبيط)
+const UNIT_POS = {
+  'AIR-E03': 'center 46%',
 };
 
 // قوات المبنى العسكري (كارت لكل نوع قوة)
@@ -143,8 +148,13 @@ function openPanel(code) {
   $('#panel-level').textContent = 'LV ' + lvl;
   const rows = [];
   if (code === 'MINE') {
-    rows.push(['الإنتاج', fmt(minePerHour()) + ' طن/س']);
-    rows.push(['قيمة/ساعة', fmt(minePerHour() * IRON_PRICE)]);
+    const left = 3600000 - (Date.now() % 3600000);
+    const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+    rows.push(['الدورة', 'ساعة واحدة']);
+    rows.push(['فاضل للدورة', '<span id="cycle-left">' + mm + ':' + String(ss).padStart(2, '0') + '</span>']);
+    rows.push(['إنتاج الدورة', fmt(minePerHour()) + ' طن']);
+    rows.push(['المخزون', fmt(state.iron) + ' طن']);
+    rows.push(['قيمة الساعة', fmt(minePerHour() * IRON_PRICE) + ' رصيد']);
   } else if (code === 'FACTORY') {
     rows.push(['التحويل', fmt(convPerHour()) + ' طن/س']);
     rows.push(['رصيد/ساعة', fmt(convPerHour() * IRON_PRICE)]);
@@ -155,13 +165,27 @@ function openPanel(code) {
   rows.push(['التكلفة', fmt(b.cost * Math.pow(1.6, lvl - 1))]);
   rows.push(['المستوى الجاي', 'LV ' + (lvl + 1)]);
   $('#panel-stats').innerHTML = rows.map(([k, v]) => `<div class="stat"><span>${k}</span><b>${v}</b></div>`).join('');
+  if (code === 'MINE') startCycleTimer(); else stopCycleTimer();
   const cost = Math.round(b.cost * Math.pow(1.6, lvl - 1));
   const btn = $('#panel-action');
   btn.textContent = 'تطوير لـ LV ' + (lvl + 1) + ' · ' + fmt(cost);
   btn.disabled = state.credits < cost;
   btn.dataset.up = code;
 }
-function closePanels() { $('#panel').classList.add('is-hidden'); $('#shop').classList.add('is-hidden'); $('#interior').classList.add('is-hidden'); openCode = null; shopFromInterior = false; }
+let cycleTimer = null;
+function startCycleTimer() {
+  stopCycleTimer();
+  cycleTimer = setInterval(() => {
+    const el = document.getElementById('cycle-left');
+    if (!el) return stopCycleTimer();
+    const left = 3600000 - (Date.now() % 3600000);
+    const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
+    el.textContent = mm + ':' + String(ss).padStart(2, '0');
+  }, 1000);
+}
+function stopCycleTimer() { if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; } }
+
+function closePanels() { stopCycleTimer(); $('#panel').classList.add('is-hidden'); $('#shop').classList.add('is-hidden'); $('#interior').classList.add('is-hidden'); openCode = null; shopFromInterior = false; }
 
 function upgrade(code) {
   const lvl = state[code.toLowerCase()] || 1;
@@ -217,7 +241,7 @@ function openShop(force) {
       ['المملوك', Math.min(1, owned / 5), owned],
     ];
     return `<div class="ucard ucard-art">
-      <img class="ucard-img" src="${art}" alt="${u.name}" loading="lazy">
+      <img class="ucard-img" src="${art}" alt="${u.name}" loading="lazy" style="object-position:${UNIT_POS[u.code] || 'center 62%'}">
       <div class="ucard-shade"></div>
       <div class="ucard-top"><b>${u.name}</b><i>${u.branch}</i></div>
       <div class="ucard-stats">${bars.map(([lab, v, val]) => `<span class="ubar"><i>${lab}</i><u style="--v:${v.toFixed(2)}"></u><b>${val}</b></span>`).join('')}</div>
