@@ -102,6 +102,8 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
 /* كارت وحدة بصورة حقيقية (رندر في هناجر) */
 .ucard-art { flex: 0 0 auto; position: relative; display: grid; grid-template-rows: auto 1fr auto; padding: 0; overflow: hidden; min-height: 150px; border-radius: 12px; border: 1px solid var(--gold-dim); background: #0a0b08; }
 .ucard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
+.ucard-bleed { position: absolute; inset: -14%; background-size: cover; background-position: center; filter: blur(16px) brightness(.5); }
+.ucard-img-full { object-fit: contain; object-position: center 50%; }
 .ucard-shade { position: absolute; inset: 0; background: linear-gradient(270deg, rgba(8,9,6,.88) 0%, rgba(8,9,6,.42) 34%, rgba(8,9,6,0) 62%), linear-gradient(0deg, rgba(8,9,6,.92) 0%, rgba(8,9,6,0) 42%); }
 .ucard-top { position: relative; display: flex; align-items: baseline; justify-content: flex-start; gap: 7px; padding: 8px 11px 0; }
 .ucard-top b { font-size: 16px; font-weight: 900; color: #f4f1e4; text-shadow: 0 2px 8px #000, 0 0 2px #000; }

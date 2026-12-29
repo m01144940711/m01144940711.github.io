@@ -27,10 +27,8 @@ const UNIT_ART = {
   'SEA-T06': 'assets/units/naval-01.webp',
 };
 
-// موضع قص الصورة جوه الكارت (الصور الطولية بتحتاج تظبيط)
-const UNIT_POS = {
-  'AIR-E03': 'center 46%',
-};
+// صور طولية: بنعرضها كاملة مع خلفية مموّهة من نفس الصورة بدل ما نقصها
+const UNIT_PORTRAIT = {};
 
 // قوات المبنى العسكري (كارت لكل نوع قوة)
 const FORCES = [
@@ -224,6 +222,7 @@ function openShop(force) {
   shopFromInterior = !!force;
   const list = force ? UNITS.filter((u) => force.codes.includes(u.code)) : UNITS;
   $('#shop-title').textContent = force ? BUILDINGS.BARRACKS.name + ' — ' + force.name : 'الثكنة — شراء وحدات';
+  const maxVal = Math.max.apply(null, list.map((u) => u.stat / (u.price / 1000000)));
   $('#shop-list').innerHTML = list.map((u) => {
     const owned = state.army[u.code] || 0;
     const can = state.credits >= u.price && armyCount() < armyCap();
@@ -237,11 +236,11 @@ function openShop(force) {
     }
     const bars = [
       ['القوة', Math.min(1, u.stat / 100), u.stat],
-      ['القيمة', Math.min(1, (u.stat / (u.price / 1000)) / 2.2), fmt1(u.stat / (u.price / 1000))],
+      ['القيمة', (u.stat / (u.price / 1000000)) / maxVal, fmt1(u.stat / (u.price / 1000000))],
       ['المملوك', Math.min(1, owned / 5), owned],
     ];
     return `<div class="ucard ucard-art">
-      <img class="ucard-img" src="${art}" alt="${u.name}" loading="lazy" style="object-position:${UNIT_POS[u.code] || 'center 62%'}">
+      ${UNIT_PORTRAIT[u.code] ? `<span class="ucard-bleed" style="background-image:url('${art}')"></span><img class="ucard-img ucard-img-full" src="${art}" alt="${u.name}" loading="lazy">` : `<img class="ucard-img" src="${art}" alt="${u.name}" loading="lazy">`}
       <div class="ucard-shade"></div>
       <div class="ucard-top"><b>${u.name}</b><i>${u.branch}</i></div>
       <div class="ucard-stats">${bars.map(([lab, v, val]) => `<span class="ubar"><i>${lab}</i><u style="--v:${v.toFixed(2)}"></u><b>${val}</b></span>`).join('')}</div>
