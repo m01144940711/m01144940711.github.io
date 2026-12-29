@@ -64,8 +64,19 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
   box-shadow: 0 16px 34px rgba(0,0,0,.5); z-index: 20;
   display: flex; flex-direction: column; gap: 8px;
 }
-.panel-close { position: absolute; inset-inline-start: 8px; top: 8px; background: transparent; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
-.panel-head { display: flex; align-items: center; gap: 9px; }
+.panel-close {
+  position: absolute; inset-inline-end: 8px; top: 8px;
+  width: 32px; height: 32px; display: grid; place-items: center;
+  background: #0d100a; border: 1px solid var(--gold-dim); border-radius: 50%;
+  color: var(--text); font-size: 15px; font-weight: 900; line-height: 1;
+  cursor: pointer; z-index: 3; padding: 0;
+  box-shadow: 0 3px 10px rgba(0,0,0,.55);
+  transition: background .12s ease, border-color .12s ease, transform .08s ease;
+}
+.panel-close:hover { background: #171d10; border-color: var(--gold); }
+.panel-close:active { transform: scale(.94); }
+.panel-close:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.panel-head { display: flex; align-items: center; gap: 9px; padding-inline-end: 40px; }
 .panel-ico { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: #0d100a; border: 1px solid var(--line); font-size: 17px; color: var(--gold); }
 .panel-name { font-size: 14.5px; font-weight: 900; }
 .panel-level { font-size: 10.5px; color: var(--muted); font-weight: 700; }
@@ -77,7 +88,7 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
 
 /* متجر الوحدات */
 .shop { width: min(420px, 52vw); max-height: calc(100% - 28px); }
-.shop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.shop-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-inline-end: 40px; }
 .shop-cap { font-size: 10px; color: var(--muted); }
 .shop-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-inline-end: 2px; }
 .ucard { display: flex; align-items: center; gap: 8px; background: #0d100a; border: 1px solid var(--line-soft); border-radius: 10px; padding: 6px 8px; }
