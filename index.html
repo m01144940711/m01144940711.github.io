@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>ORBIS — الجزء التجريبي</title>
+<link rel="stylesheet" href="fonts.css" />
+<link rel="stylesheet" href="slice.css" />
+</head>
+<body>
+<div class="rotate-notice"><div class="rotate-box"><div class="rotate-ico">⟳</div><p>لف الموبايل بالعرض</p><span>اللعبة مصممة للشاشة العرضية</span></div></div>
+
+<div class="auth" id="auth">
+  <div class="auth-card">
+    <div class="auth-brand"><span class="brand-mark">◈</span><span class="brand-name">ORBIS</span></div>
+    <p class="auth-sub">حسابك وتقدمك محفوظين على السيرفر — سجّل دخول وكمّل من أي جهاز</p>
+    <div class="auth-tabs">
+      <button id="tab-login" class="is-active" type="button">دخول</button>
+      <button id="tab-register" type="button">حساب جديد</button>
+    </div>
+    <form id="auth-form" autocomplete="on">
+      <input id="auth-email" type="email" placeholder="الإيميل" autocomplete="username" required />
+      <input id="auth-pass" type="password" placeholder="الباسورد (٦ حروف أو أكتر)" autocomplete="current-password" required />
+      <button class="btn btn-gold" id="auth-submit" type="submit">دخول</button>
+    </form>
+    <div class="auth-error" id="auth-error"></div>
+    <div class="auth-online" id="auth-online"></div>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <!-- الشريط العلوي -->
+  <header class="topbar">
+    <div class="brand small"><span class="brand-mark">◈</span><span class="brand-name">ORBIS</span></div>
+    <div class="hud">
+      <div class="hud-item"><span class="hud-label">رصيد</span><b id="hud-credits">0</b></div>
+      <div class="hud-item"><span class="hud-label">حديد</span><b id="hud-iron">0</b><span class="hud-unit">طن</span></div>
+      <div class="hud-item"><span class="hud-label">المصنع</span><b id="hud-conv">0</b><span class="hud-unit">/ساعة</span></div>
+      <div class="hud-item"><span class="hud-label">وحدات</span><b id="hud-units">0</b></div>
+      <div class="hud-item"><span class="hud-label">قوة الجيش</span><b id="hud-power" class="gold">0</b></div>
+      <div class="hud-item"><span class="hud-label">متصلين</span><b id="hud-online">—</b></div>
+    </div>
+    <div class="battle-state" id="battle-state"></div>
+  </header>
+
+  <!-- الخريطة -->
+  <main class="stage">
+    <canvas id="map"></canvas>
+    <div class="map-hint" id="map-hint">دوس على أي مبنى تشوف تفاصيله وتطوّره</div>
+
+    <!-- لوحة المبنى -->
+    <aside class="panel is-hidden" id="panel">
+      <button class="panel-close" id="panel-close" type="button">✕</button>
+      <div class="panel-head">
+        <div class="panel-ico" id="panel-ico">▲</div>
+        <div>
+          <div class="panel-name" id="panel-name">—</div>
+          <div class="panel-level" id="panel-level">LV 1</div>
+        </div>
+      </div>
+      <div class="panel-stats" id="panel-stats"></div>
+      <button class="btn btn-gold" id="panel-action" type="button">تطوير</button>
+    </aside>
+
+    <!-- متجر الوحدات -->
+    <aside class="panel shop is-hidden" id="shop">
+      <button class="panel-close" id="shop-close" type="button">✕</button>
+      <div class="shop-head">
+        <div class="panel-name">الثكنة — شراء وحدات</div>
+        <div class="shop-cap" id="shop-cap"></div>
+      </div>
+      <div class="shop-list" id="shop-list"></div>
+    </aside>
+  </main>
+
+  <!-- الشريط السفلي -->
+  <nav class="bottombar">
+    <button class="bcard" data-open="MINE" type="button">
+      <span class="bcard-ico">⛏</span>
+      <span class="bcard-body"><b>المنجم</b><i id="b-mine">LV 1 · 45 طن/س</i></span>
+    </button>
+    <button class="bcard" data-open="FACTORY" type="button">
+      <span class="bcard-ico">🏭</span>
+      <span class="bcard-body"><b>المصنع</b><i id="b-factory">LV 1 · 60 طن/س</i></span>
+    </button>
+    <button class="bcard" data-open="BARRACKS" type="button">
+      <span class="bcard-ico">🛡</span>
+      <span class="bcard-body"><b>الثكنة</b><i id="b-barracks">LV 1 · 8 وحدات</i></span>
+    </button>
+    <button class="attack" id="attack" type="button">هجوم ⚔</button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="slice.js"></script>
+<script>
+  if (location.hostname.endsWith('netlify.app')) document.documentElement.classList.add('netlify-host');
+</script>
+<script src="cloud.js"></script>
+</body>
+</html>
