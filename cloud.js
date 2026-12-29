@@ -7,18 +7,34 @@ const CLOUD_KEY = 'orbis.cloud.token';
 const API_BASE = 'https://orbis-cloud.netlify.app';
 const $c = (s) => document.querySelector(s);
 
+const LOCAL_ACC = 'orbis.local.account';
+const CALL_TIMEOUT_MS = 2500;
+
 const Cloud = {
   token() { return localStorage.getItem(CLOUD_KEY) || ''; },
   setToken(t) { if (t) localStorage.setItem(CLOUD_KEY, t); else localStorage.removeItem(CLOUD_KEY); },
+  isLocal() { return (this.token() || '').indexOf('local:') === 0; },
   async call(path, opts = {}) {
     const headers = { 'content-type': 'application/json' };
     const t = this.token();
-    if (t) headers.authorization = 'Bearer ' + t;
-    const res = await fetch(API_BASE + '/api/' + path, {
-      method: opts.method || 'GET',
-      headers,
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
-    });
+    if (t && !this.isLocal()) headers.authorization = 'Bearer ' + t;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), CALL_TIMEOUT_MS) : null;
+    let res;
+    try {
+      res = await fetch(API_BASE + '/api/' + path, {
+        method: opts.method || 'GET',
+        headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+    } catch (e) {
+      const err = new Error('مفيش اتصال بالسيرفر');
+      err.status = 0;
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
     let data = null;
     try { data = await res.json(); } catch (e) { data = null; }
     if (!res.ok) {
@@ -29,6 +45,28 @@ const Cloud = {
     return data || {};
   },
 };
+
+function localAccount(email, password) {
+  let all = {};
+  try { all = JSON.parse(localStorage.getItem(LOCAL_ACC) || '{}') || {}; } catch (e) { all = {}; }
+  const key = email.toLowerCase();
+  const existing = all[key];
+  if (existing && existing.pass !== password) {
+    const err = new Error('الباسورد مش مظبوط للحساب المحلي ده');
+    err.status = 401;
+    throw err;
+  }
+  if (!existing) {
+    all[key] = { pass: password, at: Date.now() };
+    try { localStorage.setItem(LOCAL_ACC, JSON.stringify(all)); } catch (e) { }
+  }
+  localStorage.setItem('orbis.local.lastEmail', email);
+  return 'local:' + key;
+}
+function localAccountName() {
+  const e = localStorage.getItem('orbis.local.lastEmail') || '';
+  return e.split('@')[0] || 'قائد';
+}
 
 // ---------- عدّاد المتصلين ----------
 function setOnline(n) {
@@ -45,7 +83,7 @@ let cloudBusy = false;
 let cloudPending = false;
 
 async function pushState() {
-  if (!Cloud.token()) return;
+  if (!Cloud.token() || Cloud.isLocal()) return;
   if (cloudBusy) { cloudPending = true; return; }
   cloudBusy = true;
   try {
@@ -120,25 +158,50 @@ async function submitAuth(e) {
   if (!email || !password) { errEl.textContent = 'اكتب الإيميل والباسورد'; return; }
   btn.disabled = true;
   btn.textContent = 'لحظة…';
+  let entered = false;
   try {
     const r = await Cloud.call(authMode === 'login' ? 'login' : 'register', { method: 'POST', body: { email, password } });
     Cloud.setToken(r.token);
     if (r.state) Object.assign(state, r.state);
     setOnline(r.online);
+    entered = true;
     hideAuth();
     renderHud();
     toast(authMode === 'login' ? 'أهلاً بيك تاني يا ' + (state.player_name || 'قائد') : 'الحساب اتعمل — تقدمك بقى محفوظ على السيرفر');
   } catch (err) {
-    errEl.textContent = err.message || 'حصل خطأ';
+    const offline = !err.status || err.status === 0 || err.status >= 500 || err.status === 404 || err.status === 405;
+    if (offline) {
+      try {
+        Cloud.setToken(localAccount(email, password));
+        entered = true;
+        hideAuth();
+        renderHud();
+        setOnline(1);
+        toast('اتفتح حساب على الجهاز — التقدم محفوظ هنا');
+      } catch (e2) {
+        errEl.textContent = e2.message || 'حصل خطأ';
+      }
+    } else {
+      errEl.textContent = err.message || 'حصل خطأ';
+    }
   } finally {
     btn.disabled = false;
-    setAuthMode(authMode);
+    btn.textContent = authMode === 'login' ? 'دخول' : 'إنشاء الحساب';
+    if (!entered) setAuthMode(authMode);
   }
 }
 
 // ---------- بدء التشغيل ----------
 async function cloudBoot() {
   if (!Cloud.token()) { showAuth(); return; }
+  if (Cloud.isLocal()) {
+    hideAuth();
+    if (!state.player_name) state.player_name = localAccountName();
+    renderHud();
+    setOnline(1);
+    toast('بتلعب على حساب محلي على الجهاز');
+    return;
+  }
   try {
     const r = await Cloud.call('state');
     if (r.state) Object.assign(state, r.state);
@@ -162,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
   cloudBoot();
   // نبض كل ٢٥ ثانية عشان عدّاد المتصلين يفضل صح
   setInterval(async () => {
-    if (!Cloud.token()) return;
+    if (!Cloud.token() || Cloud.isLocal()) return;
     try {
       const r = await Cloud.call('ping', { method: 'POST' });
       if (typeof r.online === 'number') setOnline(r.online);
