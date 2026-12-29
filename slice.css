@@ -99,6 +99,24 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
 .ucard-buy { font-family: inherit; font-size: 10.5px; font-weight: 800; background: #1d2315; color: var(--gold); border: 1px solid var(--gold-dim); border-radius: 8px; padding: 5px 8px; cursor: pointer; white-space: nowrap; }
 .ucard-buy:disabled { color: #6b6a58; border-color: #33362a; cursor: not-allowed; }
 
+/* كارت وحدة بصورة حقيقية (رندر في هناجر) */
+.ucard-art { flex: 0 0 auto; position: relative; display: grid; grid-template-rows: auto 1fr auto; padding: 0; overflow: hidden; min-height: 150px; border-radius: 12px; border: 1px solid var(--gold-dim); background: #0a0b08; }
+.ucard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 62%; }
+.ucard-shade { position: absolute; inset: 0; background: linear-gradient(270deg, rgba(8,9,6,.88) 0%, rgba(8,9,6,.42) 34%, rgba(8,9,6,0) 62%), linear-gradient(0deg, rgba(8,9,6,.92) 0%, rgba(8,9,6,0) 42%); }
+.ucard-top { position: relative; display: flex; align-items: baseline; justify-content: flex-start; gap: 7px; padding: 8px 11px 0; }
+.ucard-top b { font-size: 16px; font-weight: 900; color: #f4f1e4; text-shadow: 0 2px 8px #000, 0 0 2px #000; }
+.ucard-top i { font-size: 10px; color: var(--gold); font-style: normal; font-weight: 700; text-shadow: 0 1px 4px #000; }
+.ucard-stats { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 6px 11px 0; width: 60%; align-self: start; }
+.ubar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: 6px; font-size: 9.5px; }
+.ubar i { color: #cfc9b4; font-style: normal; text-shadow: 0 1px 3px #000; }
+.ubar u { display: block; height: 5px; border-radius: 3px; background: rgba(42,46,32,.85); overflow: hidden; text-decoration: none; position: relative; }
+.ubar u::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: calc(var(--v) * 100%); background: linear-gradient(270deg, #e0bd63, #8d7433); border-radius: 3px; }
+.ubar b { color: #f4f1e4; font-size: 9.5px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; background: rgba(8,9,6,.62); border-radius: 4px; padding: 1px 3px; }
+.ucard-foot { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 11px 9px; }
+.ucard-price { font-size: 13px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000; }
+.ucard-art .ucard-buy { font-family: inherit; font-size: 11.5px; font-weight: 900; padding: 7px 16px; background: linear-gradient(180deg, #d8b458, #b9932f); color: #17190f; border: 0; border-radius: 9px; cursor: pointer; }
+.ucard-art .ucard-buy:disabled { background: #262a1d; color: #7a7a66; cursor: not-allowed; }
+
 /* ---------- الشريط السفلي ---------- */
 .bottombar { flex: 0 0 auto; height: 52px; display: flex; align-items: stretch; gap: 8px; padding: 4px 10px; border-top: 1px solid var(--line-soft); background: rgba(10,11,8,.94); overflow: hidden; }
 .bcard { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; align-items: center; gap: 8px; background: #12160d; border: 1px solid var(--line); border-radius: 10px; padding: 3px 9px; color: var(--text); font-family: inherit; cursor: pointer; text-align: start; overflow: hidden; }

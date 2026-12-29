@@ -18,6 +18,11 @@ const UNITS = [
 ];
 const UNIT_BY = Object.fromEntries(UNITS.map((u) => [u.code, u]));
 
+// صور الوحدات الحقيقية (رندر في هناجر) — بتتضاف وحدة واحدة كل مرة
+const UNIT_ART = {
+  'INF-A05': 'assets/units/armour-01.webp',
+};
+
 const BUILDINGS = {
   MINE:     { name: 'المنجم',  ico: '⛏',  tile: { x: 2, y: 3 }, cost: 110000, art: 'assets/buildings/iron_mine.png' },
   FACTORY:  { name: 'المصنع',  ico: '🏭', tile: { x: 6, y: 2 }, cost: 100000, art: 'assets/buildings/sawmill.png' },
@@ -163,10 +168,25 @@ function openShop() {
   $('#shop-list').innerHTML = UNITS.map((u) => {
     const owned = state.army[u.code] || 0;
     const can = state.credits >= u.price && armyCount() < armyCap();
-    return `<div class="ucard">
-      <div class="ucard-ico" style="background:${u.color}">${u.name.slice(0, 1)}</div>
-      <div class="ucard-body"><b>${u.name}${owned ? ' × ' + owned : ''}</b><i>${u.branch} · قوة ${u.stat}</i></div>
-      <button class="ucard-buy" data-buy="${u.code}" ${can ? '' : 'disabled'}>${fmt(u.price)}</button>
+    const art = UNIT_ART[u.code];
+    if (!art) {
+      return `<div class="ucard">
+        <div class="ucard-ico" style="background:${u.color}">${u.name.slice(0, 1)}</div>
+        <div class="ucard-body"><b>${u.name}${owned ? ' × ' + owned : ''}</b><i>${u.branch} · قوة ${u.stat}</i></div>
+        <button class="ucard-buy" data-buy="${u.code}" ${can ? '' : 'disabled'}>${fmt(u.price)}</button>
+      </div>`;
+    }
+    const bars = [
+      ['القوة', Math.min(1, u.stat / 100), u.stat],
+      ['القيمة', Math.min(1, (u.stat / (u.price / 1000)) / 2.2), fmt1(u.stat / (u.price / 1000))],
+      ['المملوك', Math.min(1, owned / 5), owned],
+    ];
+    return `<div class="ucard ucard-art">
+      <img class="ucard-img" src="${art}" alt="${u.name}" loading="lazy">
+      <div class="ucard-shade"></div>
+      <div class="ucard-top"><b>${u.name}</b><i>${u.branch}</i></div>
+      <div class="ucard-stats">${bars.map(([lab, v, val]) => `<span class="ubar"><i>${lab}</i><u style="--v:${v.toFixed(2)}"></u><b>${val}</b></span>`).join('')}</div>
+      <div class="ucard-foot"><span class="ucard-price">${fmt(u.price)}</span><button class="ucard-buy" data-buy="${u.code}" ${can ? '' : 'disabled'}>شراء${owned ? ' (' + owned + ')' : ''}</button></div>
     </div>`;
   }).join('');
 }
