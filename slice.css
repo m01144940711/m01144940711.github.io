@@ -196,3 +196,15 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
 @media (max-height: 400px) {
   .netlify-host .app { padding-bottom: 52px; }
 }
+
+
+/* ---------- داخل المبنى العسكري ---------- */
+.interior { width: min(660px, 74vw); max-height: calc(100% - 28px); }
+.force-row { display: flex; gap: 8px; padding: 2px 0 4px; }
+.fcard { position: relative; flex: 1 1 0; min-width: 0; height: 118px; padding: 0; overflow: hidden; border-radius: 12px; border: 1px solid var(--gold-dim); background: #0a0b08; cursor: pointer; font-family: inherit; text-align: start; }
+.fcard-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; }
+.fcard-shade { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8,9,6,.94) 0%, rgba(8,9,6,.35) 52%, rgba(8,9,6,.05) 100%); }
+.fcard-body { position: absolute; inset-inline: 10px; bottom: 8px; display: flex; flex-direction: column; gap: 1px; }
+.fcard-body b { font-size: 13.5px; font-weight: 900; color: #f4f1e4; text-shadow: 0 2px 6px #000; }
+.fcard-body i { font-size: 10.5px; color: var(--gold); font-style: normal; font-weight: 700; }
+.fcard:active { transform: scale(.99); }
