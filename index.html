@@ -62,11 +62,21 @@
       <button class="btn btn-gold" id="panel-action" type="button">تطوير</button>
     </aside>
 
+    <!-- شاشة داخل المبنى العسكري -->
+    <aside class="panel interior is-hidden" id="interior">
+      <button class="panel-close" id="interior-close" type="button" aria-label="إغلاق">✕</button>
+      <div class="shop-head">
+        <div class="panel-name" id="interior-title">الثكنة</div>
+        <div class="shop-cap" id="interior-cap"></div>
+      </div>
+      <div class="force-row" id="force-row"></div>
+    </aside>
+
     <!-- متجر الوحدات -->
     <aside class="panel shop is-hidden" id="shop">
       <button class="panel-close" id="shop-close" type="button" aria-label="إغلاق">✕</button>
       <div class="shop-head">
-        <div class="panel-name">الثكنة — شراء وحدات</div>
+        <div class="panel-name" id="shop-title">الثكنة — شراء وحدات</div>
         <div class="shop-cap" id="shop-cap"></div>
       </div>
       <div class="shop-list" id="shop-list"></div>
