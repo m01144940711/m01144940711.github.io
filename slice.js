@@ -1138,8 +1138,8 @@ const RANGE = 0.55, SPEED = 1.15, ATK_EVERY = 0.8;
 // تشكيل المعركة: جيشنا تحت/شمال، العدو فوق/يمين، صفوف منتظمة بمسافات
 // (u = عرض الشاشة/٢، v = ارتفاع الشاشة/٢) وبعدها نرجع للتايل: x = u+v ، y = v-u
 const FORM = {
-  ours:  { u: -1.7, v: 4.6, du: 0.86, dv: 0.72 },   // تحت-شمال
-  enemy: { u:  1.6, v: 3.1, du: 0.86, dv: -0.72 },  // فوق-يمين
+  ours:  { u: -1.9, v: 4.8, du: 0.95, dv: 0.86 },   // تحت-شمال
+  enemy: { u:  1.8, v: 3.0, du: 0.95, dv: -0.86 },  // فوق-يمين
 };
 function spawnPoint(side, i, n) {
   const f = FORM[side] || FORM.ours;
@@ -1297,42 +1297,38 @@ function preloadBattleArt() {
   if (battleArtLoaded) return;
   battleArtLoaded = true;
   Object.values(ART_OF).forEach(loadSprite);
-  loadCutManifest();
+  Object.entries(CUT_ART).forEach(([code, src]) => loadCutSprite(code, src));
 }
 const SPRITE_CACHE = {};
-// نسخ شفافة (خلفية مقصوصة) للوحدات: assets/units/cut/<اسم الصورة>.png
-// المانيفست بيقول إيه المتاح، ولو مش موجود بنرجع للصورة العادية
-const CUT_OF = {};          // base → canvas جاهز
-const CUT_TRIED = {};
-const artBase = (path) => (path || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '');
-function loadCut(base) {
-  if (!base || CUT_TRIED[base]) return;
-  CUT_TRIED[base] = true;
+// نسخ شفافة للوحدات (خلفية مقصوصة) — أول ٨ أنواع من المولّد
+const CUT_ART = {
+  'INF-A05': 'cut-infantry.png',
+  'ARM-C01': 'cut-tank.png',
+  'ART-R04': 'cut-artillery.png',
+  'ADF-G05': 'cut-airdef.png',
+  'AIR-F02': 'cut-fighter.png',
+  'AIR-B02': 'cut-bomber.png',
+  'AIR-I01': 'cut-transport.png',
+  'AIR-S05': 'cut-recon.png',
+};
+const CUT_OF = {};          // code → canvas جاهز
+function loadCutSprite(code, src) {
   const im = new Image();
   im.onload = () => {
     const c = document.createElement('canvas');
     c.width = im.naturalWidth; c.height = im.naturalHeight;
     c.getContext('2d').drawImage(im, 0, 0);
-    CUT_OF[base] = c;
+    CUT_OF[code] = c;
   };
-  im.onerror = () => { CUT_OF[base] = null; };
-  im.src = 'assets/units/cut/' + base + '.png';
-}
-async function loadCutManifest() {
-  try {
-    const r = await fetch('assets/units/cut/manifest.json', { cache: 'no-cache' });
-    if (!r.ok) return;
-    const list = await r.json();
-    if (Array.isArray(list)) list.forEach((b) => loadCut(String(b)));
-  } catch (e) { /* مفيش مانيفست — عادي */ }
+  im.onerror = () => { CUT_OF[code] = null; };
+  im.src = src;
 }
 
 function battleSprite(u) {
   const path = ART_OF[u.code];
   if (!path) return null;
-  const base = artBase(path);
-  // لو فيه نسخة شفافة متاحة نستخدمها زي ما هي (بدون قص ولا ماسك)
-  if (CUT_OF[base]) return CUT_OF[base];
+  // لو فيه نسخة شفافة للوحدة دي نستخدمها زي ما هي (بدون قص ولا ماسك)
+  if (CUT_OF[u.code]) return CUT_OF[u.code];
   const a = IMG[path];
   if (!a || !a.img || !a.img.naturalWidth) return null;
   if (SPRITE_CACHE[path]) return SPRITE_CACHE[path];
@@ -1377,7 +1373,7 @@ function drawUnit(g, u, t) {
   g.translate(cx, cy);
   // الوحدة بصورتها بس — من غير دايرة ولا إطار
   const sp = battleSprite(u);
-  const hh = size * 2.5;
+  const hh = size * 2.1;
   if (sp) {
     let ww = hh * (sp.width / Math.max(1, sp.height));
     const maxW = size * 4.6;
