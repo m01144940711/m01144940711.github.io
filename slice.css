@@ -53,8 +53,8 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
 
 /* ---------- ساحة الخريطة ---------- */
 .stage { position: relative; flex: 1 1 auto; min-height: 0; padding: 6px 8px; }
-#map { display: block; width: 100%; height: 100%; border-radius: 14px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 45%, #131a0e, #070a05 78%); touch-action: manipulation; }
-.map-hint { position: absolute; inset-inline-start: 18px; bottom: 10px; font-size: 10.5px; color: var(--muted); pointer-events: none; }
+#map { display: block; width: 100%; height: 100%; border-radius: 14px; border: 1px solid var(--line); background: radial-gradient(circle at 50% 45%, #131a0e, #070a05 78%); touch-action: none; cursor: grab; }
+.map-hint { position: absolute; inset-inline-start: 18px; bottom: 10px; font-size: 10.5px; color: var(--muted); pointer-events: none; background: rgba(8,12,10,.62); border: 1px solid rgba(201,169,97,.18); border-radius: 7px; padding: 3px 8px; backdrop-filter: blur(3px); }
 
 /* ---------- لوحة ---------- */
 .panel {
@@ -291,3 +291,13 @@ body { background-image: radial-gradient(900px 420px at 50% -20%, rgba(138,154,9
 .us-dots i { width: 7px; height: 7px; border-radius: 50%; background: #3a3f2c; display: block; }
 .us-dots i.on { background: var(--gold); }
 .us-pos { font-size: clamp(9px, .95vw, 12px); color: #cfc9b4; font-weight: 700; }
+
+/* ---------- أزرار الكاميرا ---------- */
+.map-cam { position: absolute; left: 14px; bottom: 12px; display: flex; flex-direction: column; gap: 6px; z-index: 12; direction: ltr; }
+.map-cam button {
+  width: 34px; height: 34px; border-radius: 9px; font-family: inherit;
+  font-size: 17px; font-weight: 900; line-height: 1; color: var(--gold);
+  background: rgba(13,16,10,.86); border: 1px solid var(--gold-dim); cursor: pointer;
+  display: grid; place-items: center; padding: 0; touch-action: manipulation;
+}
+.map-cam button:active { transform: scale(.94); background: #171d10; }

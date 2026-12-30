@@ -46,7 +46,12 @@
   <!-- الخريطة -->
   <main class="stage">
     <canvas id="map"></canvas>
-    <div class="map-hint" id="map-hint">دوس على أي مبنى تشوف تفاصيله وتطوّره</div>
+    <div class="map-hint" id="map-hint">دوس على أي مبنى تشوف تفاصيله وتطوّره · اسحب بإصبع للتحريك، وبإصبعين للتقريب</div>
+    <div class="map-cam" id="map-cam">
+      <button id="cam-in" type="button" aria-label="تقريب">+</button>
+      <button id="cam-out" type="button" aria-label="تبعيد">−</button>
+      <button id="cam-reset" type="button" aria-label="إعادة ضبط">⌖</button>
+    </div>
 
     <!-- لوحة المبنى -->
     <aside class="panel is-hidden" id="panel">

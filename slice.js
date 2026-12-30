@@ -348,6 +348,9 @@ const canvas = $('#map');
 const ctx = canvas.getContext('2d');
 let DPR = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
 const view = { scale: 1, ox: 0, oy: 0, w: 0, h: 0 };
+// كاميرا الخريطة: زووم + سحب + قصور حركي (فوق نفس view عشان كل الرسم القديم يفضل زي ما هو)
+const cam = { zoom: 1, px: 0, py: 0, vx: 0, vy: 0, fit: { s: 1, ox: 0, oy: 0 }, box: { x0: 0, x1: 0, y0: 0, y1: 0 } };
+const ZOOM_MAX = 3;
 const CX = (MAP_N - 1) * TILE_W / 2;          // إزاحة عشان الخريطة تبدأ من ٠
 
 const isoX = (x, y) => (x - y) * TILE_W / 2 + CX;
@@ -569,7 +572,52 @@ function resize() {
   view.scale = Math.min(scaleX, scaleY) * 0.99;
   view.ox = (view.w - mapW * view.scale) / 2;
   view.oy = (view.h - contentH * view.scale) / 2 - top * view.scale;
+  cam.fit = { s: view.scale, ox: view.ox, oy: view.oy };
+  cam.box = { x0: 0, x1: (MAP_N - 1) * TILE_W, y0: top, y1: bot };
+  applyCam();
 }
+
+// ---------- كاميرا الخريطة ----------
+function applyCam() {
+  view.scale = cam.fit.s * cam.zoom;
+  view.ox = cam.fit.ox + cam.px;
+  view.oy = cam.fit.oy + cam.py;
+  clampCam();
+}
+
+function clampCam() {
+  if (cam.zoom <= 1.0001) {
+    cam.zoom = 1; cam.px = 0; cam.py = 0;
+    view.scale = cam.fit.s; view.ox = cam.fit.ox; view.oy = cam.fit.oy;
+    return;
+  }
+  const s = view.scale, b = cam.box;
+  const cw = (b.x1 - b.x0) * s, ch = (b.y1 - b.y0) * s;
+  if (cw <= view.w) view.ox = (view.w - cw) / 2 - b.x0 * s;
+  else view.ox = Math.min(-b.x0 * s, Math.max(view.w - b.x1 * s, view.ox));
+  if (ch <= view.h) view.oy = (view.h - ch) / 2 - b.y0 * s;
+  else view.oy = Math.min(-b.y0 * s, Math.max(view.h - b.y1 * s, view.oy));
+  cam.px = view.ox - cam.fit.ox;
+  cam.py = view.oy - cam.fit.oy;
+}
+
+// تقريب حوالين نقطة على الشاشة (بكسل داخل الـ canvas)
+function zoomAt(sx, sy, factor) {
+  const ns = Math.max(1, Math.min(ZOOM_MAX, cam.zoom * factor));
+  if (Math.abs(ns - cam.zoom) < 0.0005) return;
+  const wx = (sx - view.ox) / view.scale;
+  const wy = (sy - view.oy) / view.scale;
+  cam.zoom = ns;
+  const s = cam.fit.s * ns;
+  view.scale = s;
+  view.ox = sx - wx * s;
+  view.oy = sy - wy * s;
+  cam.px = view.ox - cam.fit.ox;
+  cam.py = view.oy - cam.fit.oy;
+  clampCam();
+}
+
+function resetCam() { cam.zoom = 1; cam.px = 0; cam.py = 0; cam.vx = 0; cam.vy = 0; applyCam(); }
 
 function toScreen(x, y) {
   return { x: view.ox + isoX(x, y) * view.scale, y: view.oy + isoY(x, y) * view.scale };
@@ -589,14 +637,19 @@ function drawMap(g, t) {
   g.fill();
   g.strokeStyle = 'rgba(200,164,74,.16)'; g.lineWidth = 2; g.stroke();
   // الأرض بتترسم مرة واحدة في كاش (ثقيلة: تدرجات + دمج حواف) وبعد كده بنلزقها
-  if (!ground || ground.s !== s) buildGround(s);
+  const gpx = groundPx(s);
+  if (!ground || ground.px !== gpx) buildGround(s, gpx);
   if (ground) g.drawImage(ground.cv, ground.x, ground.y, ground.w, ground.h);
   drawWater(g, t);
   g.restore();
 }
 
-function buildGround(s) {
-  const px = s * DPR;
+function groundPx(s) {
+  return Math.max(0.4, Math.min(2.2, Math.round(s * DPR * 4) / 4));
+}
+
+function buildGround(s, gpx) {
+  const px = gpx || s * DPR;
   const w = MAP_N * TILE_W + GROUND_PAD * 2, h = MAP_N * TILE_H + GROUND_PAD * 2;
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.ceil(w * px));
@@ -605,7 +658,7 @@ function buildGround(s) {
   g.scale(px, px);
   g.translate(GROUND_PAD, GROUND_PAD);
   drawGround(g);
-  ground = { cv, s, x: -GROUND_PAD, y: -GROUND_PAD, w, h };
+  ground = { cv, s, px, x: -GROUND_PAD, y: -GROUND_PAD, w, h };
 }
 
 function drawGround(g) {
@@ -1454,6 +1507,17 @@ function frame(t) {
   lastFrame = t;
   if (battle.active) updateBattle(dt, t);
 
+  // قصور حركي: الخريطة بتكمل شوية بعد ما تسيب إيدك
+  if (!ptrs.size && cam.zoom > 1.0001 && (Math.abs(cam.vx) > 0.2 || Math.abs(cam.vy) > 0.2)) {
+    view.ox += cam.vx; view.oy += cam.vy;
+    const ox0 = view.ox, oy0 = view.oy;
+    cam.px = view.ox - cam.fit.ox; cam.py = view.oy - cam.fit.oy;
+    clampCam();
+    if (Math.abs(view.ox - ox0) > 0.5) cam.vx = 0;
+    if (Math.abs(view.oy - oy0) > 0.5) cam.vy = 0;
+    cam.vx *= 0.92; cam.vy *= 0.92;
+  }
+
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   ctx.clearRect(0, 0, view.w, view.h);
   drawMap(ctx, t);
@@ -1513,12 +1577,29 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#us-prev')) return cardStep(-1);
   if (e.target.closest('#us-back')) { ucOpen = false; return openInterior('BARRACKS'); }
   if (e.target.closest('#us-x')) return closePanels();
+  if (e.target.closest('#cam-in')) return zoomAt(view.w / 2, view.h / 2, 1.3);
+  if (e.target.closest('#cam-out')) return zoomAt(view.w / 2, view.h / 2, 0.77);
+  if (e.target.closest('#cam-reset')) return resetCam();
   if (e.target.closest('#panel-close') || e.target.closest('#interior-close')) return closePanels();
 });
 
-canvas.addEventListener('pointerdown', (e) => {
+// ---------- تحكم الكاميرا: سحب / تقريب بإصبعين / عجلة / أزرار ----------
+const ptrs = new Map();
+let dragStart = null, pinchD = 0, pinchC = null, lastMove = 0, tapOk = false;
+
+function canvasPoint(e) {
   const r = canvas.getBoundingClientRect();
-  const px = e.clientX - r.left, py = e.clientY - r.top;
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function pinchData() {
+  const a = [...ptrs.values()];
+  const dx = a[1].x - a[0].x, dy = a[1].y - a[0].y;
+  return { d: Math.hypot(dx, dy), c: { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2 } };
+}
+
+// الضغط (مش السحب) بيفتح المبنى — نفس سلوك الأول بالظبط
+function tapAt(px, py) {
   let best = null, bd = 90;
   Object.keys(BUILDINGS).forEach((code) => {
     const p = buildingScreen(code);
@@ -1527,7 +1608,76 @@ canvas.addEventListener('pointerdown', (e) => {
   });
   if (best) (best === 'BARRACKS' ? showShop() : openPanel(best));
   else closePanels();
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  const p = canvasPoint(e);
+  ptrs.set(e.pointerId, p);
+  cam.vx = 0; cam.vy = 0;
+  if (ptrs.size === 1) {
+    dragStart = { x: p.x, y: p.y, t: performance.now(), moved: 0 };
+    tapOk = true;
+  } else if (ptrs.size === 2) {
+    tapOk = false;
+    const pd = pinchData();
+    pinchD = pd.d; pinchC = pd.c;
+  }
 });
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  e.preventDefault();
+  const p = canvasPoint(e);
+  const prev = ptrs.get(e.pointerId);
+  ptrs.set(e.pointerId, p);
+
+  if (ptrs.size === 1) {
+    const dx = p.x - prev.x, dy = p.y - prev.y;
+    if (dragStart) dragStart.moved += Math.hypot(dx, dy);
+    if (cam.zoom > 1.0001) {
+      view.ox += dx; view.oy += dy;
+      cam.px = view.ox - cam.fit.ox; cam.py = view.oy - cam.fit.oy;
+      clampCam();
+      cam.vx = dx; cam.vy = dy;
+      lastMove = performance.now();
+    }
+  } else if (ptrs.size === 2) {
+    const pd = pinchData();
+    if (pinchD > 0) {
+      zoomAt(pinchC.x, pinchC.y, pd.d / pinchD);
+      view.ox += pd.c.x - pinchC.x; view.oy += pd.c.y - pinchC.y;
+      cam.px = view.ox - cam.fit.ox; cam.py = view.oy - cam.fit.oy;
+      clampCam();
+    }
+    pinchD = pd.d; pinchC = pd.c;
+  }
+}, { passive: false });
+
+function endPointer(e) {
+  if (!ptrs.has(e.pointerId)) return;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size === 0) {
+    pinchD = 0; pinchC = null;
+    const quick = dragStart && performance.now() - dragStart.t < 450 && dragStart.moved < 9;
+    if (tapOk && quick) tapAt(dragStart.x, dragStart.y);
+    dragStart = null; tapOk = false;
+    if (performance.now() - lastMove > 90) { cam.vx = 0; cam.vy = 0; }
+  } else if (ptrs.size === 1) {
+    const rest = [...ptrs.values()][0];
+    dragStart = { x: rest.x, y: rest.y, t: performance.now(), moved: 0 };
+    tapOk = false; pinchD = 0; pinchC = null;
+  }
+}
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const p = canvasPoint(e);
+  zoomAt(p.x, p.y, e.deltaY < 0 ? 1.12 : 0.89);
+}, { passive: false });
 
 window.addEventListener('resize', resize);
 
