@@ -38,6 +38,7 @@ const WEAPONS = [
   { key: 'tanks', name: 'دبابات',  title: 'سلاح الدبابات',  art: 'assets/units/arm-c01.webp' },
   { key: 'inf',   name: 'مشاة',    title: 'سلاح المشاة',    art: 'assets/units/inf-a05.webp' },
   { key: 'eng',   name: 'مهندسين', title: 'سلاح المهندسين', art: 'assets/units/eng-e06.webp' },
+  { key: 'mis',   name: 'صواريخ',  title: 'سلاح الصواريخ',  art: 'assets/units/ashm-05.webp' },
 ];
 
 // الوحدات اللي عندها رندر حقيقي بس — ٧ من ٣٠. الباقي مستني رندر.
@@ -90,6 +91,18 @@ const CARDS = [
     stats: [["المدى", 40], ["الاختراق", 94], ["الدقة", 90], ["الحركية", 82], ["الخِفّة", 78]], art: 'assets/units/inf-a05.webp' },
   { code: "ENG-E06", weapon: 'eng', name: "حَفّار", role: "مركبة هندسة قتالية", price: 1630000, avg: 75.2,
     stats: [["التدريع", 82], ["الحركية", 70], ["الهندسة", 90], ["الحساسات", 72], ["المناورة", 62]], art: 'assets/units/eng-e06.webp' },
+  { code: "ASM-04", weapon: 'mis', name: "خاطِف", role: "صاروخ جو-أرض دقيق", price: 380000, avg: 82.0,
+    stats: [["المدى", 76], ["السرعة", 82], ["الرأس الحربي", 88], ["الدقة", 90], ["الاختراق", 74]], art: '' },
+  { code: "SLM-06", weapon: 'mis', name: "طارِق", role: "صاروخ بحر-أرض هجومي", price: 380000, avg: 82.8,
+    stats: [["المدى", 84], ["السرعة", 72], ["الرأس الحربي", 90], ["الدقة", 86], ["الاختراق", 82]], art: '' },
+  { code: "SAM-03", weapon: 'mis', name: "حاجِز", role: "صاروخ أرض-جو اعتراضي", price: 390000, avg: 83.6,
+    stats: [["المدى", 86], ["السرعة", 88], ["الرأس الحربي", 64], ["الدقة", 94], ["المناورة", 86]], art: 'assets/units/sam-03.webp' },
+  { code: "SSM-02", weapon: 'mis', name: "زلزال", role: "صاروخ أرض-أرض بعيد المدى", price: 390000, avg: 83.6,
+    stats: [["المدى", 88], ["السرعة", 74], ["الرأس الحربي", 96], ["الدقة", 82], ["الاختراق", 78]], art: 'assets/units/ssm-02.webp' },
+  { code: "AAM-01", weapon: 'mis', name: "لاهِب", role: "صاروخ جو-جو مضاد للطائرات", price: 400000, avg: 84.4,
+    stats: [["المدى", 72], ["السرعة", 96], ["الرأس الحربي", 68], ["الدقة", 94], ["المناورة", 92]], art: 'assets/units/aam-01.webp' },
+  { code: "AShM-05", weapon: 'mis', name: "حربة", role: "صاروخ أرض-بحر مضاد للسفن", price: 410000, avg: 85.6,
+    stats: [["المدى", 90], ["السرعة", 78], ["الرأس الحربي", 92], ["الدقة", 88], ["المناورة", 80]], art: 'assets/units/ashm-05.webp' },
 ];
 const weaponUnits = (key) => CARDS.filter((c) => c.weapon === key);
 const starsFor = (avg) => (avg >= 90 ? 5 : avg >= 80 ? 4 : avg >= 70 ? 3 : avg >= 60 ? 2 : 1);
