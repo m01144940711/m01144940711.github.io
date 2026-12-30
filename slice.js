@@ -1133,13 +1133,21 @@ function drawEnemyCamp(g, t) {
 
 // ================= المعركة المتحركة =================
 const battle = { active: false, units: [], fx: [], over: false, overAt: 0, startedAt: 0, result: null };
-const RANGE = 1.12, SPEED = 1.15, ATK_EVERY = 0.8;
+const RANGE = 0.55, SPEED = 1.15, ATK_EVERY = 0.8;
 
+// تشكيل المعركة: جيشنا تحت/شمال، العدو فوق/يمين، صفوف منتظمة بمسافات
+// (u = عرض الشاشة/٢، v = ارتفاع الشاشة/٢) وبعدها نرجع للتايل: x = u+v ، y = v-u
+const FORM = {
+  ours:  { u: -1.7, v: 4.6, du: 0.86, dv: 0.72 },   // تحت-شمال
+  enemy: { u:  1.6, v: 3.1, du: 0.86, dv: -0.72 },  // فوق-يمين
+};
 function spawnPoint(side, i, n) {
-  const base = side === 'ours' ? BUILDINGS.BARRACKS.tile : ENEMY_CAMP;
-  const ring = 0.75 + (i % 4) * 0.5;
-  const ang = (i / Math.max(1, n)) * Math.PI * 2 + (side === 'ours' ? 0.6 : 2.2);
-  return { x: base.x + Math.cos(ang) * ring, y: base.y + Math.sin(ang) * ring };
+  const f = FORM[side] || FORM.ours;
+  const cols = 4;
+  const c = i % cols, r = Math.floor(i / cols);
+  const u = f.u + (c - (cols - 1) / 2) * f.du;
+  const v = f.v + r * f.dv;
+  return { x: u + v, y: v - u };
 }
 
 function makeUnit(side, code, i, n) {
@@ -1290,6 +1298,31 @@ function preloadBattleArt() {
   battleArtLoaded = true;
   Object.values(ART_OF).forEach(loadSprite);
 }
+const SPRITE_CACHE = {};
+function battleSprite(u) {
+  const path = ART_OF[u.code];
+  if (!path) return null;
+  const a = IMG[path];
+  if (!a || !a.img || !a.img.naturalWidth) return null;
+  if (SPRITE_CACHE[path]) return SPRITE_CACHE[path];
+  const S = 256;
+  const c = document.createElement('canvas'); c.width = S; c.height = S;
+  const g = c.getContext('2d');
+  // الرندرات صور هنجر كاملة (مفيش شفافية)، فبناخد وسطها اللي فيه الوحدة
+  const csx = a.sx + a.sw * 0.30, csy = a.sy + a.sh * 0.33;
+  const csw = a.sw * 0.40, csh = a.sh * 0.38;
+  g.drawImage(a.img, csx, csy, csw, csh, 0, 0, S, S);
+  // حواف ناعمة بدل المستطيل الحاد
+  g.globalCompositeOperation = 'destination-in';
+  const grd = g.createRadialGradient(S * 0.5, S * 0.55, S * 0.22, S * 0.5, S * 0.55, S * 0.5);
+  grd.addColorStop(0, 'rgba(0,0,0,1)');
+  grd.addColorStop(0.62, 'rgba(0,0,0,1)');
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, S, S);
+  SPRITE_CACHE[path] = c;
+  return c;
+}
+
 function unitSprite(u) {
   const path = ART_OF[u.code];
   if (!path) return null;
@@ -1311,46 +1344,39 @@ function drawUnit(g, u, t) {
   g.beginPath(); g.ellipse(p.x, p.y, size * 0.7, size * 0.32, 0, 0, 7); g.fill();
   const cx = p.x, cy = p.y - lift - (u.lunge > 0 ? 3 : 0) - (u.dead ? u.deathT * 10 : 0);
   g.translate(cx, cy);
-  // ميدالية الوحدة: رندرها الحقيقي جوه دايرة (مش مكعب ومش مستطيل بحدود)
-  const sp = unitSprite(u);
-  const r = size * 0.6;
+  // الوحدة بصورتها بس — من غير دايرة ولا إطار
+  const sp = battleSprite(u);
+  const hh = size * 2.5;
   if (sp) {
+    const ww = hh;
     g.save();
-    g.beginPath(); g.arc(0, 0, r, 0, 7); g.closePath();
-    g.fillStyle = 'rgba(9,13,10,.92)'; g.fill();
-    g.clip();
-    const ar = sp.sw / Math.max(1, sp.sh);
-    const zoom = 1.45;                 // نقرب على الوحدة جوه الدايرة عشان تبان
-    let dw = r * 2 * zoom, dh = r * 2 * zoom;
-    if (ar > 1) dw = r * 2 * zoom * ar; else dh = (r * 2 * zoom) / ar;
     if (u.side === 'enemy') g.scale(-1, 1);
-    g.drawImage(sp.img, sp.sx, sp.sy, sp.sw, sp.sh, -dw / 2, -dh / 2, dw, dh);
+    g.drawImage(sp, -ww / 2, -hh * 0.86, ww, hh);
     g.restore();
-    // إطار الفريق
-    g.beginPath(); g.arc(0, 0, r, 0, 7);
-    g.strokeStyle = u.side === 'ours' ? '#93c46b' : '#c0574a';
-    g.lineWidth = 2.2; g.stroke();
     if (u.hitAt > 0) {
-      g.globalAlpha = Math.min(0.6, u.hitAt * 1.8) * fade;
+      g.globalAlpha = Math.min(0.55, u.hitAt * 1.8) * fade;
       g.fillStyle = '#fff';
-      g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      g.beginPath(); g.ellipse(0, -hh * 0.34, ww * 0.34, hh * 0.3, 0, 0, 7); g.fill();
       g.globalAlpha = fade;
     }
+    // خط رفيع تحت الصورة بلون الفريق (بدل الإطار)
+    g.strokeStyle = u.side === 'ours' ? '#93c46b' : '#c0574a';
+    g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(-ww * 0.32, hh * 0.26); g.lineTo(ww * 0.32, hh * 0.26); g.stroke();
   } else {
-    // وحدات لسه مستنية رندر: شكل مؤقت بسيط (دايرة) مش مكعب
+    // وحدات لسه مستنية رندر: شكل مؤقت بسيط
+    const rr = size * 0.55;
     g.fillStyle = u.hitAt > 0 ? '#fff' : (u.side === 'ours' ? (u.color || '#7d8f5a') : '#a8544a');
-    g.beginPath(); g.arc(0, 0, r * 0.85, 0, 7); g.fill();
-    g.strokeStyle = u.side === 'ours' ? 'rgba(240,240,220,.9)' : 'rgba(0,0,0,.75)';
-    g.lineWidth = 1.4; g.stroke();
+    g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill();
     g.fillStyle = 'rgba(0,0,0,.45)';
-    g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill();
+    g.beginPath(); g.arc(0, 0, rr * 0.34, 0, 7); g.fill();
   }
   g.restore();
 
   // شريط الصحة
   if (!u.dead) {
-    const w = size * 1.7, hpw = Math.max(0, u.hp / u.maxHp);
-    const by = cy - size * 0.95;
+    const w = size * 1.65, hpw = Math.max(0, u.hp / u.maxHp);
+    const by = cy + size * 0.95;
     g.fillStyle = 'rgba(0,0,0,.65)';
     g.fillRect(cx - w / 2, by, w, 3.2);
     g.fillStyle = u.side === 'ours' ? '#8a9a5b' : '#c0574a';
