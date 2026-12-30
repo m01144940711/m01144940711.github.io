@@ -1312,6 +1312,8 @@ const CUT_ART = {
   'AIR-S05': 'cut-recon.png',
 };
 const CUT_OF = {};          // code → canvas جاهز
+// لو الوحدة ملهاش رندر مقصوص، بنستخدم أقرب نوع من التمانية (نفس صور العدو كمان)
+const CUT_BY_SHAPE = { inf: 'INF-A05', mis: 'ART-R04', air: 'AIR-F02', airdef: 'ADF-G05', sea: 'AIR-I01', tank: 'ARM-C01' };
 function loadCutSprite(code, src) {
   const im = new Image();
   im.onload = () => {
@@ -1329,6 +1331,9 @@ function battleSprite(u) {
   if (!path) return null;
   // لو فيه نسخة شفافة للوحدة دي نستخدمها زي ما هي (بدون قص ولا ماسك)
   if (CUT_OF[u.code]) return CUT_OF[u.code];
+  // غير كده: أقرب نوع من التمانية حسب شكل الوحدة (للطرفين)
+  const byShape = CUT_BY_SHAPE[u.shape];
+  if (byShape && CUT_OF[byShape]) return CUT_OF[byShape];
   const a = IMG[path];
   if (!a || !a.img || !a.img.naturalWidth) return null;
   if (SPRITE_CACHE[path]) return SPRITE_CACHE[path];
