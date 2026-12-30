@@ -86,10 +86,16 @@ async function pushState() {
   if (!Cloud.token() || Cloud.isLocal()) return;
   if (cloudBusy) { cloudPending = true; return; }
   cloudBusy = true;
+  const sentSig = stateSig();
   try {
     const r = await Cloud.call('save', { method: 'POST', body: { state } });
-    if (r.state) Object.assign(state, r.state);
-    lastSig = stateSig();
+    // لو اللاعب غيّر حاجة (شراء/تطوير) والطلب لسه في السكة، رد السيرفر مايمسحهاش
+    if (stateSig() === sentSig) {
+      if (r.state) Object.assign(state, r.state);
+      lastSig = stateSig();
+    } else {
+      cloudPending = true;
+    }
     if (typeof r.online === 'number') setOnline(r.online);
   } catch (e) {
     if (e.status === 401) { Cloud.setToken(''); showAuth('الجلسة انتهت — سجّل دخول تاني'); }

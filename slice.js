@@ -127,7 +127,6 @@ const TILE_ART = {
   road_v:     'assets/tiles/road_v.png',      // طريق رأسي (ممتد على محور y)
   road_cross: 'assets/tiles/road_cross.png',  // تقاطع
   water:      'assets/tiles/water.png',
-  rock:       'assets/tiles/rock.png',   // لسه مستنية الصورة من المولّد
 };
 
 // ================= حالة =================
@@ -210,7 +209,6 @@ function openPanel(code) {
   const b = BUILDINGS[code];
   const lvl = state[code.toLowerCase()] || 1;
   $('#panel').classList.remove('is-hidden');
-  $('#shop').classList.add('is-hidden');
   $('#interior').classList.add('is-hidden');
   $('#panel-ico').textContent = b.ico;
   $('#panel-name').textContent = b.name;
@@ -254,7 +252,7 @@ function startCycleTimer() {
 }
 function stopCycleTimer() { if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; } }
 
-function closePanels() { stopCycleTimer(); $('#panel').classList.add('is-hidden'); $('#shop').classList.add('is-hidden'); $('#interior').classList.add('is-hidden'); $('#uscreen').classList.add('is-hidden'); openCode = null; ucOpen = false; }
+function closePanels() { stopCycleTimer(); $('#panel').classList.add('is-hidden'); $('#interior').classList.add('is-hidden'); $('#uscreen').classList.add('is-hidden'); openCode = null; ucOpen = false; }
 
 function upgrade(code) {
   const lvl = state[code.toLowerCase()] || 1;
@@ -269,7 +267,6 @@ function upgrade(code) {
 // ================= داخل المبنى العسكري: أنواع الأسلحة =================
 function openInterior(code) {
   $('#panel').classList.add('is-hidden');
-  $('#shop').classList.add('is-hidden');
   $('#uscreen').classList.add('is-hidden');
   ucOpen = false;
   $('#interior').classList.remove('is-hidden');
@@ -291,7 +288,6 @@ function openUnitScreen(key, idx) {
   ucWeapon = key; ucIndex = idx || 0; ucOpen = true;
   $('#panel').classList.add('is-hidden');
   $('#interior').classList.add('is-hidden');
-  $('#shop').classList.add('is-hidden');
   $('#uscreen').classList.remove('is-hidden');
   renderUnitScreen();
 }
