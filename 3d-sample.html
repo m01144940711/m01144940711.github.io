@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>ORBIS — نموذج 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f0c'/%3E%3Cpath d='M16 5l9 11-9 11-9-11z' fill='%23c9a961'/%3E%3C/svg%3E" />
+<style>
+  :root { --gold:#c9a961; --bg:#0b0f0c; --ink:#e8e6df; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Cairo","Segoe UI",system-ui,-apple-system,sans-serif; }
+  #stage { position:fixed; inset:0; touch-action:none; }
+  canvas { display:block; }
+  .top { position:fixed; top:0; left:0; right:0; height:44px; display:flex; align-items:center; gap:10px;
+    padding:0 14px; background:linear-gradient(#0b0f0ce6,#0b0f0c00); pointer-events:none; z-index:5; }
+  .brand { display:flex; align-items:center; gap:7px; font-weight:800; letter-spacing:1px; color:var(--gold); }
+  .brand i { font-style:normal; }
+  .tag { font-size:11px; color:#9aa39a; border:1px solid #2a332b; border-radius:6px; padding:2px 7px; }
+  .hint { position:fixed; bottom:10px; inset-inline-start:16px; font-size:11px; color:#b9c0b6;
+    background:rgba(8,12,10,.62); border:1px solid rgba(201,169,97,.18); border-radius:7px; padding:4px 9px; z-index:5; }
+  .tools { position:fixed; bottom:12px; inset-inline-end:14px; display:flex; flex-direction:column; gap:8px; z-index:6; }
+  .tools button { width:38px; height:38px; border-radius:9px; background:#111814e6; color:var(--gold);
+    border:1px solid #4a422a; font-size:16px; cursor:pointer; display:grid; place-items:center; }
+  .tools button:active { transform:scale(.96); }
+  .back { position:fixed; top:8px; inset-inline-end:14px; font-size:11px; color:var(--gold); text-decoration:none;
+    border:1px solid #4a422a; border-radius:7px; padding:4px 9px; background:#111814e6; z-index:6; }
+  .loading { position:fixed; inset:0; display:grid; place-items:center; background:var(--bg); z-index:9;
+    color:var(--gold); font-size:13px; transition:opacity .4s; }
+  .loading.gone { opacity:0; pointer-events:none; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="top">
+  <div class="brand"><i>◈</i><span>ORBIS</span></div>
+  <span class="tag">نموذج 3D — إحساس بس</span>
+</div>
+<a class="back" href="./">الرجوع للعبة</a>
+<div class="hint">اسحب بإصبع للف حول المشهد · إصبعين للتقريب</div>
+<div class="tools">
+  <button id="cam-reset" type="button" aria-label="إرجاع الكاميرا">⌖</button>
+</div>
+<div class="loading" id="loading">بيتحمّل النموذج…</div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ===== نفس خريطة اللعبة: ١٠×١٠ تايل، طريق في النص، مياه على اليمين =====
+const N = 10, TW = 128, TH = 64;
+const ROAD_ROW = 5, ROAD_COL = 5;
+
+// نفس صور اللعبة
+const TILE_SRC = {
+  grass: 'assets/tiles/grass.png',
+  desert: 'assets/tiles/desert.png',
+  dirt: 'assets/tiles/dirt.png',
+  road: 'assets/tiles/road.png',
+  road_v: 'assets/tiles/road_v.png',
+  road_cross: 'assets/tiles/road_cross.png',
+  water: 'assets/tiles/water.png',
+};
+
+function hash(x, y) { const h = (x * 374761393 + y * 668265263) ^ 0x5bf03635; return ((h ^ (h >> 13)) >>> 0) / 4294967295; }
+function tileAt(x, y) {
+  if (y === ROAD_ROW && x === ROAD_COL) return 'road_cross';
+  if (y === ROAD_ROW) return 'road';
+  if (x === ROAD_COL) return 'road_v';
+  if (x >= 7 && y <= 2) return 'water';
+  const n1 = hash(x * 3 + 7, y * 5 + 1);
+  if (n1 > 0.62) return 'desert';
+  if (n1 < 0.14) return 'dirt';
+  return 'grass';
+}
+
+// ===== خلفية الأرض: نرسم نفس التايلات المعيّنة مرة واحدة على صورة =====
+const GROUND_W = N * TW, GROUND_H = (N + 1) * TH;
+function isoX(x, y) { return (x - y) * TW / 2 + (N - 1) * TW / 2; }
+function isoY(x, y) { return (x + y) * TH / 2; }
+
+const images = {};
+function loadImage(src) {
+  return new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+}
+
+function bakeGround() {
+  const c = document.createElement('canvas');
+  c.width = GROUND_W; c.height = GROUND_H;
+  const g = c.getContext('2d');
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const kind = tileAt(x, y);
+      const im = images[TILE_SRC[kind]];
+      const cx = isoX(x, y) + TW / 2, cy = isoY(x, y) + TH / 2;
+      if (im) g.drawImage(im, 64, 32, 128, 64, cx - TW / 2 - 1, cy - TH / 2 - 1, TW + 2, TH + 2);
+      else { g.fillStyle = kind === 'water' ? '#2b5b6b' : '#4d6b3c'; g.fillRect(cx - TW / 2, cy - TH / 2, TW, TH); }
+    }
+  }
+  return c;
+}
+
+// ===== المشهد =====
+const stage = document.getElementById('stage');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#16242e');           // سما بلون بسيط
+scene.fog = new THREE.Fog('#16242e', 38, 70);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+const HOME = { pos: new THREE.Vector3(10.2, 11.4, 10.2), target: new THREE.Vector3(0, 0.5, 0) };
+camera.position.copy(HOME.pos);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME.target);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.minDistance = 7;
+controls.maxDistance = 30;
+controls.minPolarAngle = 0.30;
+controls.maxPolarAngle = 1.25;      // مينفعش تنزل تحت الأرض
+controls.rotateSpeed = 0.75;
+controls.zoomSpeed = 0.9;
+controls.update();
+
+// ===== شمس وظل حقيقي =====
+const sun = new THREE.DirectionalLight('#ffe9c4', 2.4);
+sun.position.set(9, 14, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 46;
+sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
+sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+sun.shadow.bias = -0.0008;
+scene.add(sun);
+scene.add(new THREE.HemisphereLight('#b6d2e4', '#43402e', 1.0));
+scene.add(new THREE.AmbientLight('#ffffff', 0.18));
+
+// ===== الأرض =====
+const WORLD_W = 20, WORLD_H = WORLD_W * (GROUND_H / GROUND_W);   // ٢٠ × ١٠ وحدات
+const groundGeo = new THREE.PlaneGeometry(WORLD_W, WORLD_H);
+const groundMat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.0 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// إطار أسود تحت الأرض عشان اللوحة تبان معلقة زي اللعبة
+const skirt = new THREE.Mesh(
+  new THREE.BoxGeometry(WORLD_W + 0.5, 0.9, WORLD_H + 0.5),
+  new THREE.MeshStandardMaterial({ color: '#10160f', roughness: 1 })
+);
+skirt.position.y = -0.48;
+skirt.receiveShadow = true;
+scene.add(skirt);
+
+// تايل (بكسل على صورة الأرض) → إحداثيات 3D
+function tileToWorld(x, y) {
+  const px = isoX(x, y) + TW / 2, py = isoY(x, y) + TH / 2;
+  return { x: (px / GROUND_W - 0.5) * WORLD_W, z: (py / GROUND_H - 0.5) * WORLD_H };
+}
+
+// ===== المباني: بلوك مجسم وصورة المبنى على وشوشه =====
+const BUILDINGS = [
+  { name: 'المنجم', art: 'assets/buildings/iron_mine.png', tile: { x: 2, y: 3 }, w: 2.1, h: 2.6, d: 1.6 },
+  { name: 'المصنع', art: 'assets/buildings/sawmill.png', tile: { x: 6, y: 2 }, w: 2.3, h: 2.2, d: 1.7 },
+  { name: 'الثكنة', art: 'assets/buildings/barracks.png', tile: { x: 2, y: 6 }, w: 2.2, h: 1.9, d: 1.6 },
+];
+
+function faceTexture(tex, cropX, cropY) {
+  const t = tex.clone();
+  t.needsUpdate = true;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.repeat.set(cropX, cropY);
+  t.offset.set((1 - cropX) / 2, (1 - cropY) / 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function makeBuilding(cfg, tex) {
+  const { x, z } = tileToWorld(cfg.tile.x, cfg.tile.y);
+  const geo = new THREE.BoxGeometry(cfg.w, cfg.h, cfg.d);
+  const roof = new THREE.MeshStandardMaterial({ color: '#2b2f26', roughness: 0.9 });
+  const base = new THREE.MeshStandardMaterial({ color: '#1a1d16', roughness: 1 });
+  let side;
+  if (tex) {
+    const t = faceTexture(tex, 0.62, 0.62);       // نقرب على وسط صورة المبنى
+    side = new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.06, color: '#efe8d6' });
+  } else {
+    side = new THREE.MeshStandardMaterial({ color: '#6f6a58', roughness: 0.9 });
+  }
+  // وشوش: يمين، شمال، فوق، تحت، أمام، خلف
+  const mats = [side, side, roof, base, side, side];
+  const mesh = new THREE.Mesh(geo, mats);
+  mesh.position.set(x, cfg.h / 2, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+
+  // قاعدة خفيفة تحت المبنى
+  const pad = new THREE.Mesh(
+    new THREE.BoxGeometry(cfg.w + 0.34, 0.12, cfg.d + 0.34),
+    new THREE.MeshStandardMaterial({ color: '#3a3a30', roughness: 1 })
+  );
+  pad.position.set(x, 0.06, z);
+  pad.receiveShadow = true;
+  pad.castShadow = true;
+  scene.add(pad);
+  return mesh;
+}
+
+// ===== تحميل الأصول ثم التشغيل =====
+async function boot() {
+  const tileEntries = await Promise.all(Object.entries(TILE_SRC).map(async ([k, src]) => [k, await loadImage(src)]));
+  tileEntries.forEach(([k, im]) => { images[TILE_SRC[k]] = im; });
+
+  const groundCanvas = bakeGround();
+  const gTex = new THREE.CanvasTexture(groundCanvas);
+  gTex.colorSpace = THREE.SRGBColorSpace;
+  gTex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  groundMat.map = gTex;
+  groundMat.needsUpdate = true;
+
+  for (const cfg of BUILDINGS) {
+    const im = await loadImage(cfg.art);
+    let tex = null;
+    if (im) {
+      // صورة المبنى على خلفية حجرية = خامة كاملة للوشوش
+      const S = 512;
+      const c = document.createElement('canvas'); c.width = S; c.height = S;
+      const g = c.getContext('2d');
+      g.fillStyle = '#6d6a5c'; g.fillRect(0, 0, S, S);
+      const k = Math.min(S / im.width, S / im.height) * 1.08;
+      const dw = im.width * k, dh = im.height * k;
+      g.drawImage(im, (S - dw) / 2, (S - dh) / 2, dw, dh);
+      tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+    }
+    makeBuilding(cfg, tex);
+  }
+
+  document.getElementById('loading').classList.add('gone');
+  resize();
+  renderer.setAnimationLoop(tick);
+}
+
+// ===== حجم الشاشة =====
+function resize() {
+  const w = stage.clientWidth || window.innerWidth;
+  const h = stage.clientHeight || window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h, false);
+}
+window.addEventListener('resize', resize);
+
+// ===== رجوع الكاميرا لمكانها =====
+let resetT = 0;
+const resetFrom = { pos: new THREE.Vector3(), target: new THREE.Vector3() };
+document.getElementById('cam-reset').addEventListener('click', () => {
+  resetFrom.pos.copy(camera.position);
+  resetFrom.target.copy(controls.target);
+  resetT = 0.001;
+});
+
+function tick() {
+  if (resetT > 0) {
+    resetT = Math.min(1, resetT + 0.045);
+    const k = resetT < 0.5 ? 2 * resetT * resetT : 1 - Math.pow(-2 * resetT + 2, 2) / 2;
+    camera.position.lerpVectors(resetFrom.pos, HOME.pos, k);
+    controls.target.lerpVectors(resetFrom.target, HOME.target, k);
+    if (resetT >= 1) resetT = 0;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+boot();
+</script>
+</body>
+</html>
