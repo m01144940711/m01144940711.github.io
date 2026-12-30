@@ -91,7 +91,7 @@ async function pushState() {
     const r = await Cloud.call('save', { method: 'POST', body: { state } });
     // لو اللاعب غيّر حاجة (شراء/تطوير) والطلب لسه في السكة، رد السيرفر مايمسحهاش
     if (stateSig() === sentSig) {
-      if (r.state) Object.assign(state, r.state);
+      if (r.state) { Object.assign(state, r.state); if (typeof migrateArmy === 'function') state.army = migrateArmy(state.army); }
       lastSig = stateSig();
     } else {
       cloudPending = true;
@@ -168,7 +168,7 @@ async function submitAuth(e) {
   try {
     const r = await Cloud.call(authMode === 'login' ? 'login' : 'register', { method: 'POST', body: { email, password } });
     Cloud.setToken(r.token);
-    if (r.state) Object.assign(state, r.state);
+    if (r.state) { Object.assign(state, r.state); if (typeof migrateArmy === 'function') state.army = migrateArmy(state.army); }
     setOnline(r.online);
     entered = true;
     hideAuth();
@@ -210,7 +210,7 @@ async function cloudBoot() {
   }
   try {
     const r = await Cloud.call('state');
-    if (r.state) Object.assign(state, r.state);
+    if (r.state) { Object.assign(state, r.state); if (typeof migrateArmy === 'function') state.army = migrateArmy(state.army); }
     setOnline(r.online);
     hideAuth();
     renderHud();

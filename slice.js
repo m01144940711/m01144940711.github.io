@@ -11,7 +11,7 @@ const OFFLINE_CAP_H = 12;
 // ٥ وحدات: أرخص وحدة في كل فرع من ملف التصميم
 const UNITS = [
   { code: 'INF-A05', name: 'سِنان',  branch: 'القسم البري',      price: 135000,  stat: 76.8, color: '#a6c96a', shape: 'inf' },
-  { code: 'ASM-04',  name: 'خاطِف', branch: 'الصواريخ',          price: 380000,  stat: 82.0, color: '#c8a44a', shape: 'mis' },
+  { code: 'ASM-A04',  name: 'خاطِف', branch: 'الصواريخ',          price: 380000,  stat: 82.0, color: '#c8a44a', shape: 'mis' },
   { code: 'AIR-D04', name: 'راصِد', branch: 'الطيران الهجومي',   price: 750000,  stat: 61.2, color: '#5b93c4', shape: 'air' },
   { code: 'AIR-E03', name: 'رقيب',  branch: 'الطيران الدفاعي',   price: 1720000, stat: 61.2, color: '#7b6ba8', shape: 'airdef' },
   { code: 'SEA-T06', name: 'نَبع',  branch: 'القسم البحري',      price: 2160000, stat: 68.0, color: '#3f8f8f', shape: 'sea' },
@@ -21,7 +21,7 @@ const UNIT_BY = Object.fromEntries(UNITS.map((u) => [u.code, u]));
 // صور الوحدات الحقيقية (رندر في هناجر) — بتتضاف وحدة واحدة كل مرة
 const UNIT_ART = {
   'INF-A05': 'assets/units/armour-01.webp',
-  'ASM-04':  'assets/units/arty-01.webp',
+  'ASM-A04':  'assets/units/arty-01.webp',
   'AIR-D04': 'assets/units/air-04.webp',
   'AIR-E03': 'assets/units/air-11.webp',
   'SEA-T06': 'assets/units/naval-01.webp',
@@ -59,9 +59,9 @@ const CARDS = [
     stats: [["السرعة", 96], ["المدى", 88], ["التسليح", 86], ["الرادار", 92], ["المناورة", 78]], art: 'assets/units/air-i01.webp' },
   { code: "AIR-F02", weapon: 'air', name: "حارس", role: "مقاتلة تفوق جوي", price: 3910000, avg: 92.2,
     stats: [["السرعة", 94], ["المدى", 80], ["التسليح", 97], ["الرادار", 98], ["المناورة", 92]], art: 'assets/units/air-f02.webp' },
-  { code: "AD-A06", weapon: 'air', name: "تُرس", role: "بطارية مضادة للصواريخ", price: 4140000, avg: 78.0,
+  { code: "ADF-A06", weapon: 'air', name: "تُرس", role: "بطارية مضادة للصواريخ", price: 4140000, avg: 78.0,
     stats: [["المدى", 70], ["الارتفاع", 78], ["التسليح", 86], ["الرادار", 94], ["الحركة", 62]], art: 'assets/units/ad-a06.webp' },
-  { code: "AD-G05", weapon: 'air', name: "سَدّ", role: "منظومة دفاع جوي أرض-جو", price: 4800000, avg: 84.0,
+  { code: "ADF-G05", weapon: 'air', name: "سَدّ", role: "منظومة دفاع جوي أرض-جو", price: 4800000, avg: 84.0,
     stats: [["المدى", 88], ["الارتفاع", 92], ["التسليح", 90], ["الرادار", 95], ["الحركة", 55]], art: 'assets/units/ad-g05.webp' },
   { code: "AIR-B02", weapon: 'air', name: "رعد", role: "قاذفة ثقيلة بعيدة المدى", price: 9360000, avg: 83.2,
     stats: [["السرعة", 78], ["المدى", 92], ["التسليح", 96], ["الرادار", 88], ["المناورة", 62]], art: 'assets/units/air-b02.webp' },
@@ -91,17 +91,17 @@ const CARDS = [
     stats: [["المدى", 40], ["الاختراق", 94], ["الدقة", 90], ["الحركية", 82], ["الخِفّة", 78]], art: 'assets/units/inf-a05.webp' },
   { code: "ENG-E06", weapon: 'eng', name: "حَفّار", role: "مركبة هندسة قتالية", price: 1630000, avg: 75.2,
     stats: [["التدريع", 82], ["الحركية", 70], ["الهندسة", 90], ["الحساسات", 72], ["المناورة", 62]], art: 'assets/units/eng-e06.webp' },
-  { code: "ASM-04", weapon: 'mis', name: "خاطِف", role: "صاروخ جو-أرض دقيق", price: 380000, avg: 82.0,
+  { code: "ASM-A04", weapon: 'mis', name: "خاطِف", role: "صاروخ جو-أرض دقيق", price: 380000, avg: 82.0,
     stats: [["المدى", 76], ["السرعة", 82], ["الرأس الحربي", 88], ["الدقة", 90], ["الاختراق", 74]], art: '' },
-  { code: "SLM-06", weapon: 'mis', name: "طارِق", role: "صاروخ بحر-أرض هجومي", price: 380000, avg: 82.8,
+  { code: "SLM-A06", weapon: 'mis', name: "طارِق", role: "صاروخ بحر-أرض هجومي", price: 380000, avg: 82.8,
     stats: [["المدى", 84], ["السرعة", 72], ["الرأس الحربي", 90], ["الدقة", 86], ["الاختراق", 82]], art: '' },
-  { code: "SAM-03", weapon: 'mis', name: "حاجِز", role: "صاروخ أرض-جو اعتراضي", price: 390000, avg: 83.6,
+  { code: "SAM-A03", weapon: 'mis', name: "حاجِز", role: "صاروخ أرض-جو اعتراضي", price: 390000, avg: 83.6,
     stats: [["المدى", 86], ["السرعة", 88], ["الرأس الحربي", 64], ["الدقة", 94], ["المناورة", 86]], art: 'assets/units/sam-03.webp' },
-  { code: "SSM-02", weapon: 'mis', name: "زلزال", role: "صاروخ أرض-أرض بعيد المدى", price: 390000, avg: 83.6,
+  { code: "SSM-A02", weapon: 'mis', name: "زلزال", role: "صاروخ أرض-أرض بعيد المدى", price: 390000, avg: 83.6,
     stats: [["المدى", 88], ["السرعة", 74], ["الرأس الحربي", 96], ["الدقة", 82], ["الاختراق", 78]], art: 'assets/units/ssm-02.webp' },
-  { code: "AAM-01", weapon: 'mis', name: "لاهِب", role: "صاروخ جو-جو مضاد للطائرات", price: 400000, avg: 84.4,
+  { code: "AAM-A01", weapon: 'mis', name: "لاهِب", role: "صاروخ جو-جو مضاد للطائرات", price: 400000, avg: 84.4,
     stats: [["المدى", 72], ["السرعة", 96], ["الرأس الحربي", 68], ["الدقة", 94], ["المناورة", 92]], art: 'assets/units/aam-01.webp' },
-  { code: "AShM-05", weapon: 'mis', name: "حربة", role: "صاروخ أرض-بحر مضاد للسفن", price: 410000, avg: 85.6,
+  { code: "ASH-A05", weapon: 'mis', name: "حربة", role: "صاروخ أرض-بحر مضاد للسفن", price: 410000, avg: 85.6,
     stats: [["المدى", 90], ["السرعة", 78], ["الرأس الحربي", 92], ["الدقة", 88], ["المناورة", 80]], art: 'assets/units/ashm-05.webp' },
 ];
 const weaponUnits = (key) => CARDS.filter((c) => c.weapon === key);
@@ -141,19 +141,30 @@ function freshState() {
     credits: 500000,
     iron: 240000,          // starting_stock من ملف التصميم
     mine: 1, factory: 1, barracks: 1,
-    army: { 'INF-A05': 4, 'ASM-04': 3, 'AIR-D04': 2, 'AIR-E03': 2, 'SEA-T06': 1 },
+    army: { 'INF-A05': 4, 'ASM-A04': 3, 'AIR-D04': 2, 'AIR-E03': 2, 'SEA-T06': 1 },
     wins: 0, losses: 0,
     last: Date.now(),
   };
 }
 let state = load();
 
+// أكواد قديمة كانت السيرفر بيرفضها (مفيش حرف بعد الشرطة) — بنرقّيها للحفظات القديمة
+const CODE_FIX = { 'ASM-04': 'ASM-A04', 'AD-A06': 'ADF-A06', 'AD-G05': 'ADF-G05', 'SLM-06': 'SLM-A06',
+  'SAM-03': 'SAM-A03', 'SSM-02': 'SSM-A02', 'AAM-01': 'AAM-A01', 'AShM-05': 'ASH-A05' };
+function migrateArmy(army) {
+  const out = {};
+  for (const [k, v] of Object.entries(army || {})) {
+    const nk = CODE_FIX[k] || k;
+    out[nk] = (out[nk] || 0) + (Number(v) || 0);
+  }
+  return out;
+}
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return freshState();
     const s = JSON.parse(raw);
-    return Object.assign(freshState(), s, { army: Object.assign({}, s.army || {}) });
+    return Object.assign(freshState(), s, { army: migrateArmy(s.army) });
   } catch (e) { return freshState(); }
 }
 function save() { state.last = Date.now(); localStorage.setItem(KEY, JSON.stringify(state)); }
@@ -1126,7 +1137,7 @@ const RANGE = 1.12, SPEED = 1.15, ATK_EVERY = 0.8;
 
 function spawnPoint(side, i, n) {
   const base = side === 'ours' ? BUILDINGS.BARRACKS.tile : ENEMY_CAMP;
-  const ring = 0.45 + (i % 4) * 0.3;
+  const ring = 0.75 + (i % 4) * 0.5;
   const ang = (i / Math.max(1, n)) * Math.PI * 2 + (side === 'ours' ? 0.6 : 2.2);
   return { x: base.x + Math.cos(ang) * ring, y: base.y + Math.sin(ang) * ring };
 }
@@ -1146,6 +1157,7 @@ function makeUnit(side, code, i, n) {
 
 function startBattle() {
   if (battle.active) return;
+  preloadBattleArt();
   const ours = [];
   let i = 0;
   Object.entries(state.army).forEach(([code, n]) => { for (let k = 0; k < n; k++) ours.push(makeUnit('ours', code, i++, armyCount())); });
@@ -1258,6 +1270,33 @@ function finishBattle() {
 }
 
 // ---------- رسم الوحدات ----------
+// صور الوحدات الحقيقية (نفس اللي في كارت الوحدة) — بنستخدمها في المعركة بدل المكعبات
+const ART_OF = {};
+CARDS.forEach((c) => { if (c.art) ART_OF[c.code] = c.art; });
+Object.entries(UNIT_ART).forEach(([code, p]) => { if (p) ART_OF[code] = p; });
+let battleArtLoaded = false;
+function loadSprite(path) {
+  if (!path || IMG[path]) return;
+  const im = new Image();
+  im.onerror = () => { IMG[path] = null; };
+  im.onload = () => {
+    try { IMG[path] = trimArt(im); }
+    catch (e) { IMG[path] = { img: im, sx: 0, sy: 0, sw: im.width, sh: im.height }; }
+  };
+  im.src = path;
+}
+function preloadBattleArt() {
+  if (battleArtLoaded) return;
+  battleArtLoaded = true;
+  Object.values(ART_OF).forEach(loadSprite);
+}
+function unitSprite(u) {
+  const path = ART_OF[u.code];
+  if (!path) return null;
+  const a = IMG[path];
+  return (a && a.img && a.img.naturalWidth) ? a : null;
+}
+
 function drawUnit(g, u, t) {
   const p = toScreen(u.x, u.y);
   const s = view.scale;
@@ -1272,22 +1311,39 @@ function drawUnit(g, u, t) {
   g.beginPath(); g.ellipse(p.x, p.y, size * 0.7, size * 0.32, 0, 0, 7); g.fill();
   const cx = p.x, cy = p.y - lift - (u.lunge > 0 ? 3 : 0) - (u.dead ? u.deathT * 10 : 0);
   g.translate(cx, cy);
-  const fill = u.hitAt > 0 ? '#fff' : u.color;
-  g.fillStyle = fill;
-  g.strokeStyle = u.side === 'ours' ? 'rgba(240,240,220,.9)' : 'rgba(0,0,0,.75)'; g.lineWidth = 1.6;
-  if (u.shape === 'inf') {          // مشاة: مربع بكتف
-    g.fillRect(-size * 0.5, -size * 0.5, size, size); g.strokeRect(-size * 0.5, -size * 0.5, size, size);
-    g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(-size * 0.5, -size * 0.5, size, size * 0.28);
-  } else if (u.shape === 'mis') {   // صواريخ: مثلث
-    g.beginPath(); g.moveTo(0, -size * 0.65); g.lineTo(size * 0.55, size * 0.5); g.lineTo(-size * 0.55, size * 0.5); g.closePath(); g.fill(); g.stroke();
-  } else if (u.shape === 'air') {   // طيران: سهم
-    g.beginPath(); g.moveTo(0, -size * 0.7); g.lineTo(size * 0.7, size * 0.35); g.lineTo(0, size * 0.1); g.lineTo(-size * 0.7, size * 0.35); g.closePath(); g.fill(); g.stroke();
-  } else if (u.shape === 'airdef') { // دفاع جوي: سداسي
-    g.beginPath();
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 - Math.PI / 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * size * 0.6, Math.sin(a) * size * 0.6); }
-    g.closePath(); g.fill(); g.stroke();
-  } else {                          // بحري: معين
-    g.beginPath(); g.moveTo(0, -size * 0.55); g.lineTo(size * 0.6, 0); g.lineTo(0, size * 0.55); g.lineTo(-size * 0.6, 0); g.closePath(); g.fill(); g.stroke();
+  // ميدالية الوحدة: رندرها الحقيقي جوه دايرة (مش مكعب ومش مستطيل بحدود)
+  const sp = unitSprite(u);
+  const r = size * 0.6;
+  if (sp) {
+    g.save();
+    g.beginPath(); g.arc(0, 0, r, 0, 7); g.closePath();
+    g.fillStyle = 'rgba(9,13,10,.92)'; g.fill();
+    g.clip();
+    const ar = sp.sw / Math.max(1, sp.sh);
+    const zoom = 1.45;                 // نقرب على الوحدة جوه الدايرة عشان تبان
+    let dw = r * 2 * zoom, dh = r * 2 * zoom;
+    if (ar > 1) dw = r * 2 * zoom * ar; else dh = (r * 2 * zoom) / ar;
+    if (u.side === 'enemy') g.scale(-1, 1);
+    g.drawImage(sp.img, sp.sx, sp.sy, sp.sw, sp.sh, -dw / 2, -dh / 2, dw, dh);
+    g.restore();
+    // إطار الفريق
+    g.beginPath(); g.arc(0, 0, r, 0, 7);
+    g.strokeStyle = u.side === 'ours' ? '#93c46b' : '#c0574a';
+    g.lineWidth = 2.2; g.stroke();
+    if (u.hitAt > 0) {
+      g.globalAlpha = Math.min(0.6, u.hitAt * 1.8) * fade;
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill();
+      g.globalAlpha = fade;
+    }
+  } else {
+    // وحدات لسه مستنية رندر: شكل مؤقت بسيط (دايرة) مش مكعب
+    g.fillStyle = u.hitAt > 0 ? '#fff' : (u.side === 'ours' ? (u.color || '#7d8f5a') : '#a8544a');
+    g.beginPath(); g.arc(0, 0, r * 0.85, 0, 7); g.fill();
+    g.strokeStyle = u.side === 'ours' ? 'rgba(240,240,220,.9)' : 'rgba(0,0,0,.75)';
+    g.lineWidth = 1.4; g.stroke();
+    g.fillStyle = 'rgba(0,0,0,.45)';
+    g.beginPath(); g.arc(0, 0, r * 0.3, 0, 7); g.fill();
   }
   g.restore();
 
@@ -1684,3 +1740,5 @@ save();
 renderHud();
 setInterval(() => { const d = tick(Date.now()); save(); renderHud(); if (d && d.conv > 0 && openCode) openPanel(openCode); }, 1000);
 requestAnimationFrame(frame);
+// نحمّل صور الوحدات في الخلفية بعد ما الخريطة تظهر (عشان المعركة تبدأ ومعاها الرندرات)
+setTimeout(preloadBattleArt, 2500);
