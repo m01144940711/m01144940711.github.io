@@ -1201,8 +1201,8 @@ function updateBattle(dt, t) {
     for (const f of foes) { const d = Math.hypot(f.x - u.x, f.y - u.y); if (d < nd) { nd = d; near = f; } }
     if (nd > RANGE) {
       const sp = SPEED * (u.shape === 'air' || u.shape === 'airdef' ? 1.35 : u.shape === 'sea' ? 0.75 : 1);
-      // لو مفيش عدو قريب، الجيش بيتقدم ناحية قاعدة العدو — عشان التلاقي يحصل في نص الخريطة
-      const goal = nd < 2.4 ? near : (u.side === 'ours' ? ENEMY_CAMP : BUILDINGS.BARRACKS.tile);
+      // مطاردة أقرب عدو على طول — عشان الطرفين يتلاقوا في نص الخريطة ومستناش حد يعلق
+      const goal = near;
       const gdx = goal.x - u.x, gdy = goal.y - u.y;
       const gd = Math.hypot(gdx, gdy) || 1;
       u.x += gdx / gd * sp * dt;
@@ -1249,7 +1249,13 @@ function updateBattle(dt, t) {
   // نهاية
   if (!battle.over) {
     const o = alive('ours').length, e = alive('enemy').length;
-    if (o === 0 || e === 0) { battle.over = true; battle.overAt = t; battle.result = o > 0 ? 'win' : 'lose'; }
+    if (o === 0 || e === 0) { battle.over = true; battle.overAt = t; battle.result = e === 0 ? 'win' : 'lose'; }
+    // سقف زمني: لو المعركة طوّلت نحسمها بنسبة الصحة الباقية — عشان المعركة متعلقش
+    else if (t - battle.startedAt > 75000) {
+      const hpOf = (side) => battle.units.filter((u) => u.side === side && !u.dead).reduce((a, u) => a + Math.max(0, u.hp), 0);
+      const ho = hpOf('ours'), he = hpOf('enemy');
+      battle.over = true; battle.overAt = t; battle.result = ho >= he ? 'win' : 'lose';
+    }
   } else if (t - battle.overAt > 900) {
     finishBattle();
   }
