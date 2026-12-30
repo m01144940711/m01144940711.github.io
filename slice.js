@@ -1297,11 +1297,42 @@ function preloadBattleArt() {
   if (battleArtLoaded) return;
   battleArtLoaded = true;
   Object.values(ART_OF).forEach(loadSprite);
+  loadCutManifest();
 }
 const SPRITE_CACHE = {};
+// نسخ شفافة (خلفية مقصوصة) للوحدات: assets/units/cut/<اسم الصورة>.png
+// المانيفست بيقول إيه المتاح، ولو مش موجود بنرجع للصورة العادية
+const CUT_OF = {};          // base → canvas جاهز
+const CUT_TRIED = {};
+const artBase = (path) => (path || '').split('/').pop().replace(/\.[a-z0-9]+$/i, '');
+function loadCut(base) {
+  if (!base || CUT_TRIED[base]) return;
+  CUT_TRIED[base] = true;
+  const im = new Image();
+  im.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = im.naturalWidth; c.height = im.naturalHeight;
+    c.getContext('2d').drawImage(im, 0, 0);
+    CUT_OF[base] = c;
+  };
+  im.onerror = () => { CUT_OF[base] = null; };
+  im.src = 'assets/units/cut/' + base + '.png';
+}
+async function loadCutManifest() {
+  try {
+    const r = await fetch('assets/units/cut/manifest.json', { cache: 'no-cache' });
+    if (!r.ok) return;
+    const list = await r.json();
+    if (Array.isArray(list)) list.forEach((b) => loadCut(String(b)));
+  } catch (e) { /* مفيش مانيفست — عادي */ }
+}
+
 function battleSprite(u) {
   const path = ART_OF[u.code];
   if (!path) return null;
+  const base = artBase(path);
+  // لو فيه نسخة شفافة متاحة نستخدمها زي ما هي (بدون قص ولا ماسك)
+  if (CUT_OF[base]) return CUT_OF[base];
   const a = IMG[path];
   if (!a || !a.img || !a.img.naturalWidth) return null;
   if (SPRITE_CACHE[path]) return SPRITE_CACHE[path];
@@ -1348,7 +1379,9 @@ function drawUnit(g, u, t) {
   const sp = battleSprite(u);
   const hh = size * 2.5;
   if (sp) {
-    const ww = hh;
+    let ww = hh * (sp.width / Math.max(1, sp.height));
+    const maxW = size * 4.6;
+    if (ww > maxW) ww = maxW;
     g.save();
     if (u.side === 'enemy') g.scale(-1, 1);
     g.drawImage(sp, -ww / 2, -hh * 0.86, ww, hh);
