@@ -1,0 +1,17 @@
+{
+  "name": "مومو — الأدمن",
+  "short_name": "مومو أدمن",
+  "description": "لوحة أرقام المنصة، التجار، والعمولات.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF7EC",
+  "theme_color": "#17282A",
+  "icons": [
+    { "src": "../assets/icon-admin.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "../assets/icon-admin.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
