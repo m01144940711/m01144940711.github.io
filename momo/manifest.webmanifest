@@ -1,0 +1,17 @@
+{
+  "name": "مومو ماركت — تسوق",
+  "short_name": "مومو",
+  "description": "اطلب من تجار مومو، الدفع كاش عند الاستلام.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF7EC",
+  "theme_color": "#12B5A5",
+  "icons": [
+    { "src": "assets/icon-client.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icon-client.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
