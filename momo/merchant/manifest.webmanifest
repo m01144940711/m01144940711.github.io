@@ -1,0 +1,17 @@
+{
+  "name": "مومو — التاجر",
+  "short_name": "مومو تاجر",
+  "description": "أوردرات متجرك، منتجاتك، ومحفظتك.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF7EC",
+  "theme_color": "#0B8578",
+  "icons": [
+    { "src": "../assets/icon-merchant.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "../assets/icon-merchant.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
